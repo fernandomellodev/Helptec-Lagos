@@ -1,0 +1,2074 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Helptec OS | Gestão de Ordens de Serviço e Atendimento Técnico</title>
+  <meta name="description" content="Sistema de cadastro de clientes, geolocalização, serviços elétricos, climatização e emissão de relatórios técnicos da Helptec Lagos - Saquarema/RJ.">
+  <meta name="theme-color" content="#f7cb0b">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  
+  <!-- Google Fonts: DM Sans & Roboto -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Roboto:wght@400;500;700;900&display=swap" rel="stylesheet">
+  
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <!-- App Container (Screen view) -->
+  <div id="app" class="app-wrapper">
+    
+    <!-- Top Header Navigation -->
+    <header class="app-header">
+      <div class="header-container">
+        <div class="brand-group">
+          <div class="logo-box">
+            <img src="/images/logo-helptec.png" alt="Helptec Lagos" class="logo-img">
+          </div>
+          <div class="brand-text">
+            <span class="app-tag">SISTEMA TÉCNICO DE CAMPO</span>
+            <h1 class="app-title">Helptec <span>OS</span></h1>
+          </div>
+        </div>
+
+        <div class="header-actions">
+          <button id="btn-quick-new-quote" class="btn btn-secondary btn-sm" title="Criar Orçamento Rápido">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="12" y1="18" x2="12" y2="12"></line><line x1="9" y1="15" x2="15" y2="15"></line></svg>
+            <span>+ Orçamento</span>
+          </button>
+
+          <button id="btn-quick-new" class="btn btn-primary btn-sm">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+            <span>Nova O.S.</span>
+          </button>
+          <div class="connection-status" id="connection-status" title="Status da Conexão">
+            <span class="status-indicator online"></span>
+            <span class="status-label">Online</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <nav class="app-nav">
+        <div class="nav-container">
+          <button class="nav-tab active" data-tab="tab-list">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
+            <span>Ordens de Serviço</span>
+            <span class="badge" id="badge-total-os">0</span>
+          </button>
+
+          <button class="nav-tab" data-tab="tab-quotes" id="nav-tab-quotes">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path><rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect><path d="M9 14l2 2 4-4"></path></svg>
+            <span>Orçamentos</span>
+            <span class="badge" id="badge-total-quotes">0</span>
+          </button>
+          
+          <button class="nav-tab" data-tab="tab-form" id="nav-tab-form">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+            <span id="tab-form-label">Cadastrar O.S.</span>
+          </button>
+          
+          <button class="nav-tab" data-tab="tab-dashboard">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9"></rect><rect x="14" y="3" width="7" height="5"></rect><rect x="14" y="12" width="7" height="9"></rect><rect x="3" y="16" width="7" height="5"></rect></svg>
+            <span>Admin & Metas</span>
+          </button>
+          
+          <button class="nav-tab" data-tab="tab-settings">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+            <span>Configurações</span>
+          </button>
+        </div>
+      </nav>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="app-main">
+      <div class="content-container">
+
+        <!-- ============================================== -->
+        <!-- TAB 1: LISTA DE ORDENS DE SERVIÇO               -->
+        <!-- ============================================== -->
+        <section id="tab-list" class="tab-content active">
+          
+          <!-- Summary Banner -->
+          <div class="stats-overview">
+            <div class="stat-card">
+              <div class="stat-icon yellow">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
+              </div>
+              <div class="stat-info">
+                <span class="stat-label">Total de O.S.</span>
+                <strong class="stat-value" id="stat-total-count">0</strong>
+              </div>
+            </div>
+
+            <div class="stat-card">
+              <div class="stat-icon green">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+              </div>
+              <div class="stat-info">
+                <span class="stat-label">Concluídas</span>
+                <strong class="stat-value" id="stat-completed-count">0</strong>
+              </div>
+            </div>
+
+            <div class="stat-card">
+              <div class="stat-icon blue">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+              </div>
+              <div class="stat-info">
+                <span class="stat-label">Em Andamento</span>
+                <strong class="stat-value" id="stat-pending-count">0</strong>
+              </div>
+            </div>
+
+            <div class="stat-card">
+              <div class="stat-icon dark">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
+              </div>
+              <div class="stat-info">
+                <span class="stat-label">Faturamento Total</span>
+                <strong class="stat-value" id="stat-revenue-value">R$ 0,00</strong>
+              </div>
+            </div>
+          </div>
+
+          <!-- Filter & Search Controls -->
+          <div class="filter-bar">
+            <div class="search-input-wrapper">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+              <input type="text" id="search-os" placeholder="Buscar por cliente, nº da O.S., telefone ou bairro...">
+              <button id="btn-clear-search" class="btn-icon-clear" style="display:none;" title="Limpar busca">&times;</button>
+            </div>
+
+            <div class="filter-controls">
+              <select id="filter-status" class="form-select">
+                <option value="all">Todos os Status</option>
+                <option value="concluido">Concluídas</option>
+                <option value="em_andamento">Em Andamento</option>
+                <option value="orcamento">Orçamento</option>
+                <option value="aguardando_peca">Aguardando Peça</option>
+              </select>
+
+              <select id="filter-bairro" class="form-select">
+                <option value="all">Todos os Bairros (Saquarema)</option>
+                <option value="Bacaxá">Bacaxá</option>
+                <option value="Itaúna">Itaúna</option>
+                <option value="Centro">Centro</option>
+                <option value="Porto da Roça">Porto da Roça</option>
+                <option value="Boqueirão">Boqueirão</option>
+                <option value="Barra Nova">Barra Nova</option>
+                <option value="Jaconé">Jaconé</option>
+                <option value="Vilatur">Vilatur</option>
+                <option value="Rio da Areia">Rio da Areia</option>
+                <option value="Sampaio Corrêa">Sampaio Corrêa</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Grid of Work Orders -->
+          <div id="os-cards-container" class="os-grid">
+            <!-- Rendered dynamically by main.js -->
+          </div>
+
+          <!-- Empty State -->
+          <div id="empty-state" class="empty-state" style="display: none;">
+            <div class="empty-icon">
+              <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="9" y1="15" x2="15" y2="15"></line></svg>
+            </div>
+            <h3>Nenhuma Ordem de Serviço encontrada</h3>
+            <p>Não há atendimentos cadastrados para o filtro selecionado.</p>
+            <button id="btn-empty-new" class="btn btn-primary">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+              <span>Cadastrar Primeiro Atendimento</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- ============================================== -->
+        <!-- TAB: LISTA & GESTÃO DE ORÇAMENTOS              -->
+        <!-- ============================================== -->
+        <section id="tab-quotes" class="tab-content">
+          <!-- Overview Stats -->
+          <div class="stats-overview">
+            <div class="stat-card">
+              <div class="stat-icon yellow">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
+              </div>
+              <div class="stat-info">
+                <span class="stat-label">Total Orçamentos</span>
+                <strong class="stat-value" id="stat-quote-total">0</strong>
+              </div>
+            </div>
+
+            <div class="stat-card">
+              <div class="stat-icon blue">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+              </div>
+              <div class="stat-info">
+                <span class="stat-label">Aguardando Resposta</span>
+                <strong class="stat-value" id="stat-quote-pending">0</strong>
+              </div>
+            </div>
+
+            <div class="stat-card">
+              <div class="stat-icon green">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+              </div>
+              <div class="stat-info">
+                <span class="stat-label">Aprovados</span>
+                <strong class="stat-value" id="stat-quote-approved">0</strong>
+              </div>
+            </div>
+
+            <div class="stat-card">
+              <div class="stat-icon dark">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
+              </div>
+              <div class="stat-info">
+                <span class="stat-label">Total em Propostas</span>
+                <strong class="stat-value" id="stat-quote-volume">R$ 0,00</strong>
+              </div>
+            </div>
+          </div>
+
+          <!-- Filter & Action Controls -->
+          <div class="filter-bar">
+            <div class="search-input-wrapper">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+              <input type="text" id="search-quote" placeholder="Buscar por cliente, nº ORC, telefone ou bairro...">
+              <button id="btn-clear-search-quote" class="btn-icon-clear" style="display:none;" title="Limpar busca">&times;</button>
+            </div>
+
+            <div class="filter-controls">
+              <select id="filter-quote-status" class="form-select">
+                <option value="all">Todos os Status</option>
+                <option value="pendente">Aguardando Resposta</option>
+                <option value="aprovado">Aprovados</option>
+                <option value="recusado">Recusados / Vencidos</option>
+              </select>
+
+              <button id="btn-open-new-quote-tab" class="btn btn-primary">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                <span>+ Criar Orçamento</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Grid of Quotes -->
+          <div id="quotes-cards-container" class="os-grid">
+            <!-- Rendered dynamically -->
+          </div>
+
+          <!-- Empty State -->
+          <div id="empty-state-quotes" class="empty-state" style="display: none;">
+            <div class="empty-icon">
+              <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="9" y1="15" x2="15" y2="15"></line></svg>
+            </div>
+            <h3>Nenhum orçamento encontrado</h3>
+            <p>Gere propostas ágeis em menos de 1 minuto e envie direto no WhatsApp do cliente.</p>
+            <button id="btn-empty-new-quote" class="btn btn-primary">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+              <span>Gerar Primeiro Orçamento</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- ============================================== -->
+        <!-- TAB 2: FORMULÁRIO DE CADASTRO E EDIÇÃO DE O.S. -->
+        <!-- ============================================== -->
+        <section id="tab-form" class="tab-content">
+          <form id="form-os" class="os-form" novalidate>
+            <input type="hidden" id="field-os-id" value="">
+
+            <!-- Header of the Form -->
+            <div class="form-header-card">
+              <div class="form-title-group">
+                <span class="badge-os-number" id="display-os-number">OS-2026-NOVA</span>
+                <h2>Ordem de Serviço & Atendimento Técnico</h2>
+                <p>Preencha os dados do cliente, localização geográfica via GPS, serviços executados e valores.</p>
+              </div>
+              <div class="form-quick-status">
+                <label for="field-status">Status do Atendimento:</label>
+                <select id="field-status" class="form-select status-select">
+                  <option value="concluido">✅ Concluído</option>
+                  <option value="em_andamento">⏳ Em Andamento</option>
+                  <option value="orcamento">📝 Orçamento</option>
+                  <option value="aguardando_peca">📦 Aguardando Peça</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- SECTION 1: DADOS DO ATENDIMENTO E TÉCNICO -->
+            <div class="form-card">
+              <div class="card-header">
+                <div class="card-header-icon yellow">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+                </div>
+                <div>
+                  <h3>1. Identificação do Atendimento</h3>
+                  <span class="card-subtitle">Data, horário e técnico da Helptec Lagos</span>
+                </div>
+              </div>
+
+              <div class="form-grid col-3">
+                <div class="form-group">
+                  <label for="field-data">Data do Atendimento <span class="req">*</span></label>
+                  <div class="input-with-button">
+                    <input type="date" id="field-data" class="form-control" required>
+                    <button type="button" id="btn-set-today" class="btn btn-secondary btn-sm" title="Definir como data de hoje">Hoje</button>
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label for="field-hora">Horário de Início</label>
+                  <input type="time" id="field-hora" class="form-control">
+                </div>
+
+                <div class="form-group">
+                  <label for="field-tecnico">Técnico Responsável <span class="req">*</span></label>
+                  <select id="field-tecnico" class="form-control" required>
+                    <option value="Carlos Eduardo - Eletricista">Carlos Eduardo (Eletricista)</option>
+                    <option value="Fernando Silva - Climatização">Fernando Silva (Climatização)</option>
+                    <option value="Rodrigo Santos - Padrão/ART">Rodrigo Santos (Padrão & ART)</option>
+                    <option value="Equipe Técnica Helptec">Equipe Técnica Helptec</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <!-- SECTION 2: DADOS DO CLIENTE -->
+            <div class="form-card">
+              <div class="card-header">
+                <div class="card-header-icon green">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+                </div>
+                <div>
+                  <h3>2. Dados do Cliente</h3>
+                  <span class="card-subtitle">Informações de contato e tipo de imóvel em Saquarema</span>
+                </div>
+              </div>
+
+              <div class="form-grid col-3">
+                <div class="form-group col-span-2">
+                  <label for="field-cliente-nome">Nome do Cliente / Empresa <span class="req">*</span></label>
+                  <input type="text" id="field-cliente-nome" class="form-control" list="clients-datalist" placeholder="Ex: Maria de Souza Santos" required autocomplete="off">
+                </div>
+
+                <div class="form-group">
+                  <label for="field-cliente-telefone">WhatsApp / Telefone <span class="req">*</span></label>
+                  <div class="input-icon-group">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>
+                    <input type="tel" id="field-cliente-telefone" class="form-control" placeholder="(22) 99820-0000" required>
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label for="field-cliente-cpf">CPF ou CNPJ (Opcional)</label>
+                  <input type="text" id="field-cliente-cpf" class="form-control" placeholder="000.000.000-00">
+                </div>
+
+                <div class="form-group">
+                  <label for="field-cliente-email">E-mail (Opcional)</label>
+                  <input type="email" id="field-cliente-email" class="form-control" placeholder="cliente@email.com">
+                </div>
+
+                <div class="form-group">
+                  <label for="field-tipo-imovel">Tipo de Imóvel</label>
+                  <select id="field-tipo-imovel" class="form-control">
+                    <option value="Residencial">Residencial (Casa / Apto)</option>
+                    <option value="Comercial">Comercial (Loja / Escritório)</option>
+                    <option value="Industrial">Industrial / Galpão</option>
+                    <option value="Obra / Construção">Obra em Construção / Reforma</option>
+                    <option value="Pousada / Hotel">Pousada / Hotel / Temporada</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <!-- SECTION 3: ENDEREÇO & GEOLOCALIZAÇÃO GPS -->
+            <div class="form-card geo-card">
+              <div class="card-header">
+                <div class="card-header-icon blue">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a8 8 0 0 0-8 8c0 5.25 8 12 8 12s8-6.75 8-12a8 8 0 0 0-8-8z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+                </div>
+                <div class="header-with-actions">
+                  <div>
+                    <h3>3. Endereço & Localização via GPS</h3>
+                    <span class="card-subtitle">Capture a posição exata onde o serviço está sendo executado</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- GPS Action Button Box -->
+              <div class="gps-capture-box">
+                <div class="gps-content">
+                  <div class="gps-text">
+                    <strong>Captura Automática de Endereço via GPS</strong>
+                    <p>O técnico pode clicar no botão ao chegar no local para capturar coordenadas e preencher a rua e o bairro automaticamente.</p>
+                  </div>
+                  <button type="button" id="btn-capture-gps" class="btn btn-gps">
+                    <svg class="gps-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polygon points="12 8 8 12 12 16 16 12 12 8"></polygon></svg>
+                    <span id="gps-btn-text">Obter Localização Atual (GPS)</span>
+                  </button>
+                </div>
+                
+                <!-- GPS Feedback Banner -->
+                <div id="gps-feedback" class="gps-feedback" style="display: none;">
+                  <div class="gps-feedback-inner">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                    <span id="gps-coords-text">Coordenadas capturadas com sucesso!</span>
+                  </div>
+                  <div class="gps-map-links">
+                    <a id="link-google-maps" href="#" target="_blank" rel="noopener noreferrer" class="btn-link-map">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"></polygon><line x1="8" y1="2" x2="8" y2="18"></line><line x1="16" y1="6" x2="16" y2="22"></line></svg>
+                      Google Maps
+                    </a>
+                    <a id="link-waze" href="#" target="_blank" rel="noopener noreferrer" class="btn-link-map">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><path d="M8 12h8"></path></svg>
+                      Waze
+                    </a>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Address Form Fields -->
+              <div class="form-grid col-3">
+                <div class="form-group col-span-2">
+                  <label for="field-endereco-rua">Logradouro / Rua e Número <span class="req">*</span></label>
+                  <input type="text" id="field-endereco-rua" class="form-control" placeholder="Ex: Av. Saquarema, 1250" required>
+                </div>
+
+                <div class="form-group">
+                  <label for="field-endereco-bairro">Bairro (Saquarema / Região) <span class="req">*</span></label>
+                  <input type="text" id="field-endereco-bairro" class="form-control" list="saquarema-bairros" placeholder="Selecione ou digite..." required>
+                  <datalist id="saquarema-bairros">
+                    <option value="Bacaxá">
+                    <option value="Itaúna">
+                    <option value="Centro">
+                    <option value="Porto da Roça">
+                    <option value="Boqueirão">
+                    <option value="Barra Nova">
+                    <option value="Jaconé">
+                    <option value="Vilatur">
+                    <option value="Rio da Areia">
+                    <option value="Sampaio Corrêa">
+                    <option value="Gravatá">
+                    <option value="Mombaça">
+                    <option value="Madressilva">
+                    <option value="Raia">
+                  </datalist>
+                </div>
+
+                <div class="form-group">
+                  <label for="field-endereco-cidade">Cidade / UF</label>
+                  <input type="text" id="field-endereco-cidade" class="form-control" value="Saquarema - RJ">
+                </div>
+
+                <div class="form-group">
+                  <label for="field-endereco-cep">CEP</label>
+                  <input type="text" id="field-endereco-cep" class="form-control" placeholder="28990-000">
+                </div>
+
+                <div class="form-group">
+                  <label for="field-endereco-ref">Ponto de Referência / Complemento</label>
+                  <input type="text" id="field-endereco-ref" class="form-control" placeholder="Ex: Próximo à praça / Casa amarela">
+                </div>
+              </div>
+
+              <!-- Hidden Geolocation Coordinates -->
+              <input type="hidden" id="field-geo-lat" value="">
+              <input type="hidden" id="field-geo-lng" value="">
+              <input type="hidden" id="field-geo-accuracy" value="">
+            </div>
+
+            <!-- SECTION 4: SERVIÇOS EXECUTADOS -->
+            <div class="form-card">
+              <div class="card-header">
+                <div class="card-header-icon yellow">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path></svg>
+                </div>
+                <div>
+                  <h3>4. Serviços Realizados & Valores</h3>
+                  <span class="card-subtitle">Adicione os serviços de elétrica, ar condicionado, postes ou projetos</span>
+                </div>
+              </div>
+
+              <!-- Quick Service Catalog Selector -->
+              <div class="service-selector-box">
+                <div class="service-selector-label">
+                  <strong>Adicionar serviço do catálogo Helptec Lagos:</strong>
+                  <span>Selecione um serviço pré-configurado ou adicione item avulso:</span>
+                </div>
+
+                <div class="service-quick-buttons">
+                  <button type="button" class="btn-quick-service" data-category="eletrica" data-name="Instalação / Reforma de Quadro de Distribuição" data-price="350">
+                    <img src="/images/servico-bolt.svg" alt="" width="18" height="18">
+                    <span>Quadro de Distribuição</span>
+                  </button>
+
+                  <button type="button" class="btn-quick-service" data-category="eletrica" data-name="Troca de Disjuntor / Circuito Elétrico" data-price="120">
+                    <img src="/images/servico-bolt.svg" alt="" width="18" height="18">
+                    <span>Disjuntores & Circuito</span>
+                  </button>
+
+                  <button type="button" class="btn-quick-service" data-category="climatizacao" data-name="Instalação de Ar Condicionado Split (9k a 12k BTUs)" data-price="450">
+                    <img src="/images/servico-snow.svg" alt="" width="18" height="18">
+                    <span>Instalação Split 9k-12k</span>
+                  </button>
+
+                  <button type="button" class="btn-quick-service" data-category="climatizacao" data-name="Higienização Completa de Ar Condicionado Split" data-price="180">
+                    <img src="/images/servico-snow.svg" alt="" width="18" height="18">
+                    <span>Higienização Split</span>
+                  </button>
+
+                  <button type="button" class="btn-quick-service" data-category="climatizacao" data-name="Carga de Gás R410A/R32 + Teste de Vazamento" data-price="250">
+                    <img src="/images/servico-snow.svg" alt="" width="18" height="18">
+                    <span>Carga de Gás Split</span>
+                  </button>
+
+                  <button type="button" class="btn-quick-service" data-category="poste" data-name="Instalação de Poste Padrão Enel Rio Monofásico" data-price="850">
+                    <img src="/images/servico-pole.svg" alt="" width="18" height="18">
+                    <span>Poste Padrão Enel</span>
+                  </button>
+
+                  <button type="button" class="btn-quick-service" data-category="poste" data-name="Reforma de Padrão e Entrada de Energia" data-price="400">
+                    <img src="/images/servico-pole.svg" alt="" width="18" height="18">
+                    <span>Reforma de Padrão</span>
+                  </button>
+
+                  <button type="button" class="btn-quick-service" data-category="projeto" data-name="Emissão de ART e Laudo Técnico Crea-RJ" data-price="600">
+                    <img src="/images/servico-plan.svg" alt="" width="18" height="18">
+                    <span>Emissão de ART / Laudo</span>
+                  </button>
+                </div>
+
+                <div class="custom-service-add-row">
+                  <div class="form-group flex-grow">
+                    <input type="text" id="input-new-servico-nome" class="form-control" placeholder="Nome do serviço personalizado...">
+                  </div>
+                  <div class="form-group w-100px">
+                    <input type="number" id="input-new-servico-qtd" class="form-control" value="1" min="1" step="1" title="Quantidade">
+                  </div>
+                  <div class="form-group w-140px">
+                    <input type="number" id="input-new-servico-valor" class="form-control" placeholder="Valor Unit. R$" min="0" step="0.50">
+                  </div>
+                  <button type="button" id="btn-add-custom-service" class="btn btn-secondary">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                    <span>Adicionar</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Services Table -->
+              <div class="table-responsive">
+                <table class="data-table" id="table-services">
+                  <thead>
+                    <tr>
+                      <th style="width: 50%;">Serviço / Descrição Técnica</th>
+                      <th style="width: 12%; text-align: center;">Qtd</th>
+                      <th style="width: 18%; text-align: right;">Unitário (R$)</th>
+                      <th style="width: 15%; text-align: right;">Subtotal (R$)</th>
+                      <th style="width: 5%;"></th>
+                    </tr>
+                  </thead>
+                  <tbody id="tbody-services">
+                    <!-- Populated dynamically -->
+                  </tbody>
+                  <tfoot>
+                    <tr class="table-subtotal-row">
+                      <td colspan="3" style="text-align: right; font-weight: 700;">Subtotal Serviços:</td>
+                      <td id="cell-subtotal-services" style="text-align: right; font-weight: 700;">R$ 0,00</td>
+                      <td></td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+            </div>
+
+            <!-- SECTION 5: MATERIAIS E PEÇAS (OPCIONAL) -->
+            <div class="form-card">
+              <div class="card-header">
+                <div class="card-header-icon dark">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg>
+                </div>
+                <div>
+                  <h3>5. Materiais e Peças Utilizadas (Opcional)</h3>
+                  <span class="card-subtitle">Cabos, disjuntores, tubulação, fita isolante, suporte de split, etc.</span>
+                </div>
+              </div>
+
+              <div class="custom-service-add-row">
+                <div class="form-group flex-grow">
+                  <input type="text" id="input-new-material-nome" class="form-control" placeholder="Descrição do material (ex: Cabo flexível 6mm 15m, Disjuntor bipolar 32A)...">
+                </div>
+                <div class="form-group w-100px">
+                  <input type="number" id="input-new-material-qtd" class="form-control" value="1" min="1" step="1" title="Quantidade">
+                </div>
+                <div class="form-group w-140px">
+                  <input type="number" id="input-new-material-valor" class="form-control" placeholder="Valor Unit. R$" min="0" step="0.50">
+                </div>
+                <button type="button" id="btn-add-material" class="btn btn-secondary">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                  <span>Incluir Peça</span>
+                </button>
+              </div>
+
+              <!-- Materials Table -->
+              <div class="table-responsive">
+                <table class="data-table" id="table-materials">
+                  <thead>
+                    <tr>
+                      <th style="width: 50%;">Peça / Material</th>
+                      <th style="width: 12%; text-align: center;">Qtd</th>
+                      <th style="width: 18%; text-align: right;">Unitário (R$)</th>
+                      <th style="width: 15%; text-align: right;">Subtotal (R$)</th>
+                      <th style="width: 5%;"></th>
+                    </tr>
+                  </thead>
+                  <tbody id="tbody-materials">
+                    <tr class="empty-row"><td colspan="5" style="text-align: center; color: var(--color-muted); font-size: 13px;">Nenhum material cadastrado (se os materiais foram fornecidos pelo cliente, deixe em branco).</td></tr>
+                  </tbody>
+                  <tfoot>
+                    <tr class="table-subtotal-row">
+                      <td colspan="3" style="text-align: right; font-weight: 700;">Subtotal Materiais:</td>
+                      <td id="cell-subtotal-materials" style="text-align: right; font-weight: 700;">R$ 0,00</td>
+                      <td></td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+            </div>
+
+            <!-- SECTION 6: FOTOS E REGISTRO DE EVIDÊNCIAS -->
+            <div class="form-card">
+              <div class="card-header">
+                <div class="card-header-icon blue">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
+                </div>
+                <div>
+                  <h3>6. Registro Fotográfico (Antes & Depois)</h3>
+                  <span class="card-subtitle">Anexe fotos do local e dos equipamentos para comprovação técnica no relatório</span>
+                </div>
+              </div>
+
+              <div class="photo-upload-area">
+                <div class="photo-input-buttons">
+                  <label class="btn btn-secondary photo-btn">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
+                    <span>Tirar Foto (Câmera)</span>
+                    <input type="file" id="input-camera-photo" accept="image/*" capture="environment" style="display: none;">
+                  </label>
+
+                  <label class="btn btn-outline photo-btn">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+                    <span>Galeria de Imagens</span>
+                    <input type="file" id="input-gallery-photo" accept="image/*" multiple style="display: none;">
+                  </label>
+                </div>
+
+                <!-- Photos Preview Grid -->
+                <div id="photos-grid" class="photos-grid">
+                  <!-- Photos rendered dynamically -->
+                </div>
+              </div>
+            </div>
+
+            <!-- SECTION 7: PARECER TÉCNICO & RECOMENDAÇÕES -->
+            <div class="form-card">
+              <div class="card-header">
+                <div class="card-header-icon green">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
+                </div>
+                <div>
+                  <h3>7. Parecer Técnico & Garantia</h3>
+                  <span class="card-subtitle">Relatório do que foi executado, testes de segurança e termo de garantia</span>
+                </div>
+              </div>
+
+              <div class="form-grid col-1">
+                <div class="form-group">
+                  <label for="field-parecer-tecnico">Relatório / Descrição Detalhada do Serviço Executado</label>
+                  <textarea id="field-parecer-tecnico" rows="4" class="form-control" placeholder="Descreva os procedimentos realizados, testes efetuados (ex: teste de continuidade, tensão 127V/220V conferida, verificação de estanqueidade de gás, limpeza das aletas e filtros do ar condicionado)..."></textarea>
+                </div>
+
+                <div class="form-grid col-2">
+                  <div class="form-group">
+                    <label for="field-termo-garantia">Garantia do Serviço</label>
+                    <select id="field-termo-garantia" class="form-control">
+                      <option value="Garantia de 90 dias conforme Art. 26 do CDC sobre a mão de obra executada.">Garantia de 90 dias (Padrão)</option>
+                      <option value="Garantia de 180 dias sobre os serviços de instalação e adequação.">Garantia de 180 dias</option>
+                      <option value="Garantia de 1 ano para projeto e montagem de padrão/quadro.">Garantia de 1 ano</option>
+                      <option value="Sem garantia aplicável (atendimento de emergência/reparo paliativo).">Sem garantia (Paliativo)</option>
+                    </select>
+                  </div>
+
+                  <div class="form-group">
+                    <label for="field-obs-cliente">Recomendações ao Cliente</label>
+                    <input type="text" id="field-obs-cliente" class="form-control" placeholder="Ex: Não ligar chuveiro simultâneo, higienizar filtros a cada 30 dias">
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- SECTION 8: RESUMO FINANCEIRO & PAGAMENTO -->
+            <div class="form-card financial-card">
+              <div class="card-header">
+                <div class="card-header-icon dark">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
+                </div>
+                <div>
+                  <h3>8. Resumo Financeiro & Condições de Pagamento</h3>
+                  <span class="card-subtitle">Totalizadores automáticos, descontos e forma de recebimento</span>
+                </div>
+              </div>
+
+              <div class="financial-grid">
+                <div class="payment-method-box">
+                  <div class="form-group">
+                    <label for="field-forma-pagamento">Forma de Pagamento</label>
+                    <select id="field-forma-pagamento" class="form-control">
+                      <option value="Pix (Chave WhatsApp Helptec)">Pix (Chave WhatsApp / CNPJ)</option>
+                      <option value="Cartão de Crédito">Cartão de Crédito</option>
+                      <option value="Cartão de Débito">Cartão de Débito</option>
+                      <option value="Dinheiro à Vista">Dinheiro à Vista</option>
+                      <option value="Faturado / Boleto 15 dias">Faturado / Boleto Bancário</option>
+                      <option value="Entrada 50% + Saldo na Conclusão">50% Entrada + 50% na Entrega</option>
+                    </select>
+                  </div>
+
+                  <div class="form-group">
+                    <label for="field-status-pagamento">Status do Pagamento</label>
+                    <select id="field-status-pagamento" class="form-control">
+                      <option value="Pago">🟢 Pago Integralmente</option>
+                      <option value="Pendente">🟡 Pagamento Pendente</option>
+                      <option value="50% Adiantado">🔵 50% Sinal Pago</option>
+                      <option value="A Faturar">🟣 A Faturar / Boleto</option>
+                    </select>
+                  </div>
+
+                  <div class="form-group">
+                    <label for="field-desconto">Desconto Concedido (R$)</label>
+                    <input type="number" id="field-desconto" class="form-control" value="0.00" min="0" step="1">
+                  </div>
+                </div>
+
+                <div class="financial-totals-box">
+                  <div class="total-row">
+                    <span>Total Serviços:</span>
+                    <strong id="display-total-services">R$ 0,00</strong>
+                  </div>
+                  <div class="total-row">
+                    <span>Total Materiais:</span>
+                    <strong id="display-total-materials">R$ 0,00</strong>
+                  </div>
+                  <div class="total-row discount-row">
+                    <span>Desconto:</span>
+                    <strong id="display-total-discount">- R$ 0,00</strong>
+                  </div>
+                  <div class="total-divider"></div>
+                  <div class="grand-total-row">
+                    <span>VALOR TOTAL:</span>
+                    <strong id="display-grand-total">R$ 0,00</strong>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- SECTION 9: ASSINATURA DIGITAL DO CLIENTE -->
+            <div class="form-card signature-card">
+              <div class="card-header">
+                <div class="card-header-icon yellow">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 19l7-7 3 3-7 7-3-3z"></path><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"></path><path d="M2 2l7.586 7.586"></path><circle cx="11" cy="11" r="2"></circle></svg>
+                </div>
+                <div>
+                  <h3>9. Assinatura Digital do Cliente</h3>
+                  <span class="card-subtitle">O cliente pode assinar direto na tela do celular ou computador aprovando a entrega</span>
+                </div>
+              </div>
+
+              <div class="signature-wrapper">
+                <div class="canvas-container">
+                  <canvas id="signature-pad" width="600" height="180"></canvas>
+                  <div class="canvas-watermark">Assine dentro deste espaço</div>
+                </div>
+
+                <div class="signature-controls">
+                  <button type="button" id="btn-clear-signature" class="btn btn-outline btn-sm">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="1 4 1 10 7 10"></polyline><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path></svg>
+                    <span>Limpar Assinatura</span>
+                  </button>
+                  <div class="signee-name-input">
+                    <input type="text" id="field-nome-assinante" class="form-control form-control-sm" placeholder="Nome do recebedor/cliente...">
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- FORM ACTIONS BAR (Sticky bottom on mobile) -->
+            <div class="form-actions-bar">
+              <button type="button" id="btn-cancel-form" class="btn btn-outline">
+                Cancelar
+              </button>
+
+              <div class="main-form-buttons">
+                <button type="submit" id="btn-save-os" class="btn btn-dark">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>
+                  <span>Salvar Atendimento</span>
+                </button>
+
+                <button type="button" id="btn-save-and-report" class="btn btn-primary">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><polyline points="9 15 12 18 15 15"></polyline><line x1="12" y1="9" x2="12" y2="18"></line></svg>
+                  <span>Salvar & Gerar Relatório</span>
+                </button>
+              </div>
+            </div>
+
+          </form>
+        </section>
+
+        <!-- ============================================== -->
+        <!-- TAB 3: PAINEL ADMIN, FATURAMENTO & METAS       -->
+        <!-- ============================================== -->
+        <section id="tab-dashboard" class="tab-content">
+          <div class="dashboard-header">
+            <div>
+              <span class="app-tag" style="color: #b78103; font-weight: 800;">PAINEL DO ADMINISTRADOR</span>
+              <h2 style="margin-top: 4px;">Faturamento, Metas & Comissões</h2>
+              <p>Controle financeiro por período, metas da Helptec Lagos e comissões da equipe técnica</p>
+            </div>
+            <div class="dashboard-header-actions">
+              <button type="button" id="btn-open-admin-goals" class="btn btn-primary btn-sm">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><path d="M12 2a10 10 0 1 0 10 10H12V2z"></path></svg>
+                <span>Metas & Comissões</span>
+              </button>
+              <button id="btn-export-all-pdf" class="btn btn-outline btn-sm">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
+                <span>Exportar Dados</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Period Filter Bar -->
+          <div class="admin-period-bar">
+            <div class="period-chips-group">
+              <button type="button" class="period-chip" data-period="semana_atual">📅 Esta Semana</button>
+              <button type="button" class="period-chip active" data-period="mes_atual">📅 Este Mês</button>
+              <button type="button" class="period-chip" data-period="mes_anterior">📅 Mês Anterior</button>
+              <button type="button" class="period-chip" data-period="todos">📅 Todo o Histórico</button>
+            </div>
+            <div class="period-display-info">
+              <span>Período selecionado:</span>
+              <strong id="admin-period-label">Carregando...</strong>
+            </div>
+          </div>
+
+          <!-- Financial KPIs for the selected period -->
+          <div class="kpi-grid">
+            <div class="kpi-card highlight-gold">
+              <div class="kpi-header-row">
+                <span class="kpi-title">Faturamento Total</span>
+                <span class="kpi-badge gold">Receita Bruta</span>
+              </div>
+              <strong class="kpi-num" id="kpi-faturamento">R$ 0,00</strong>
+              <span class="kpi-sub" id="kpi-faturamento-sub">Serviços + materiais no período</span>
+            </div>
+
+            <div class="kpi-card highlight-blue">
+              <div class="kpi-header-row">
+                <span class="kpi-title">Mão de Obra (Serviços)</span>
+                <span class="kpi-badge blue">Base Comissões</span>
+              </div>
+              <strong class="kpi-num" id="kpi-servicos-total">R$ 0,00</strong>
+              <span class="kpi-sub">Total faturado em mão de obra</span>
+            </div>
+
+            <div class="kpi-card highlight-orange">
+              <div class="kpi-header-row">
+                <span class="kpi-title">Comissões dos Técnicos</span>
+                <span class="kpi-badge orange">A Repassar</span>
+              </div>
+              <strong class="kpi-num" id="kpi-comissoes-total">R$ 0,00</strong>
+              <span class="kpi-sub" id="kpi-comissoes-sub">Repasse à equipe técnica</span>
+            </div>
+
+            <div class="kpi-card highlight-green">
+              <div class="kpi-header-row">
+                <span class="kpi-title">Lucro da Empresa Helptec</span>
+                <span class="kpi-badge green">Retenção Líquida</span>
+              </div>
+              <strong class="kpi-num" id="kpi-lucro-empresa">R$ 0,00</strong>
+              <span class="kpi-sub">Faturamento (-) comissões repassadas</span>
+            </div>
+          </div>
+
+          <!-- Section: Metas da Empresa & Progresso -->
+          <div class="admin-goals-card">
+            <div class="goals-card-header">
+              <div class="goals-title-group">
+                <span class="goals-icon">🎯</span>
+                <div>
+                  <h3>Acompanhamento de Metas da Helptec Lagos</h3>
+                  <span class="goals-period-hint" id="goals-period-hint">Meta calculada para o período selecionado</span>
+                </div>
+              </div>
+              <button type="button" id="btn-quick-edit-goals" class="btn btn-outline btn-sm">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+                <span>Ajustar Metas</span>
+              </button>
+            </div>
+
+            <div class="goals-body-grid">
+              <!-- Meta 1: Faturamento -->
+              <div class="goal-box">
+                <div class="goal-header-meta">
+                  <span class="goal-label">Meta Financeira de Faturamento:</span>
+                  <div class="goal-numbers">
+                    <strong id="goal-curr-revenue">R$ 0,00</strong>
+                    <span>/ <span id="goal-target-revenue">R$ 20.000,00</span></span>
+                  </div>
+                </div>
+                <div class="goal-progress-track">
+                  <div class="goal-progress-fill" id="goal-revenue-progress" style="width: 0%;"></div>
+                </div>
+                <div class="goal-footer-status">
+                  <span class="goal-pct-tag" id="goal-revenue-pct">0% atingido</span>
+                  <span class="goal-remaining" id="goal-revenue-remaining">Faltam R$ 0,00</span>
+                </div>
+              </div>
+
+              <!-- Meta 2: Quantidade de Atendimentos -->
+              <div class="goal-box">
+                <div class="goal-header-meta">
+                  <span class="goal-label">Meta de Atendimentos Concluídos (O.S.):</span>
+                  <div class="goal-numbers">
+                    <strong id="goal-curr-orders">0 O.S.</strong>
+                    <span>/ <span id="goal-target-orders">30 O.S.</span></span>
+                  </div>
+                </div>
+                <div class="goal-progress-track">
+                  <div class="goal-progress-fill blue" id="goal-orders-progress" style="width: 0%;"></div>
+                </div>
+                <div class="goal-footer-status">
+                  <span class="goal-pct-tag blue" id="goal-orders-pct">0% concluído</span>
+                  <span class="goal-remaining" id="goal-orders-remaining">Faltam 0 atendimentos</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Section: Tabela de Comissões e Repasses por Técnico -->
+          <div class="admin-commissions-section">
+            <div class="section-title-bar">
+              <div>
+                <h3>Comissões e Repasses da Equipe Técnica</h3>
+                <p>Cálculo de repasse aos técnicos no período selecionado. Clique no botão do WhatsApp para enviar a prestação de contas com 1 clique.</p>
+              </div>
+            </div>
+
+            <div class="table-responsive">
+              <table class="data-table" id="table-tech-commissions">
+                <thead>
+                  <tr>
+                    <th>Técnico / Especialidade</th>
+                    <th style="text-align: center;">O.S. Concluídas</th>
+                    <th style="text-align: right;">Mão de Obra</th>
+                    <th style="text-align: center;">% Comissão</th>
+                    <th style="text-align: right;">Repasse Líquido</th>
+                    <th style="text-align: right;">Chave Pix</th>
+                    <th style="text-align: center;">Ações Rápidas</th>
+                  </tr>
+                </thead>
+                <tbody id="tbody-tech-commissions">
+                  <!-- Rendered dynamically -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Charts & Analysis Rows -->
+          <div class="dashboard-charts-grid">
+            <!-- Distribution by Category -->
+            <div class="chart-box">
+              <h3>Serviços por Especialidade</h3>
+              <div class="category-bars-list" id="category-bars-container">
+                <!-- Rendered dynamically -->
+              </div>
+            </div>
+
+            <!-- Distribution by Saquarema Neighborhoods -->
+            <div class="chart-box">
+              <h3>Top Bairros de Atendimento (Saquarema)</h3>
+              <div class="bairros-bars-list" id="bairros-bars-container">
+                <!-- Rendered dynamically -->
+              </div>
+            </div>
+          </div>
+
+          <!-- Recent Orders Mini-table -->
+          <div class="recent-os-card">
+            <h3>Atendimentos no Período Selecionado</h3>
+            <div class="table-responsive">
+              <table class="data-table" id="table-recent-os">
+                <thead>
+                  <tr>
+                    <th>O.S.</th>
+                    <th>Data</th>
+                    <th>Cliente</th>
+                    <th>Bairro</th>
+                    <th>Técnico</th>
+                    <th>Total</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="tbody-recent-os">
+                  <!-- Populated dynamically -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============================================== -->
+        <!-- TAB 4: CONFIGURAÇÕES & CATÁLOGO                -->
+        <!-- ============================================== -->
+        <section id="tab-settings" class="tab-content">
+          <div class="settings-grid">
+            
+            <!-- Company Info Card -->
+            <div class="settings-card">
+              <div class="settings-card-header">
+                <img src="/images/logo-helptec.png" alt="Helptec Lagos" class="settings-logo-preview">
+                <div>
+                  <h3>Helptec Lagos - Dados da Empresa</h3>
+                  <p>Informações que constam no cabeçalho dos relatórios e orçamentos</p>
+                </div>
+              </div>
+
+              <div class="company-info-display">
+                <div class="info-row">
+                  <span class="info-label">Razão Social / Nome Fantasia:</span>
+                  <span class="info-val">Helptec Lagos - Elétrica & Climatização</span>
+                </div>
+                <div class="info-row">
+                  <span class="info-label">WhatsApp de Atendimento:</span>
+                  <span class="info-val">(22) 99820-2012</span>
+                </div>
+                <div class="info-row">
+                  <span class="info-label">Cidade / Região:</span>
+                  <span class="info-val">Saquarema · Rio de Janeiro</span>
+                </div>
+                <div class="info-row">
+                  <span class="info-label">Site Oficial:</span>
+                  <span class="info-val"><a href="https://helpteclagos.com.br" target="_blank">https://helpteclagos.com.br</a></span>
+                </div>
+                <div class="info-row">
+                  <span class="info-label">Instagram:</span>
+                  <span class="info-val">@helpteclagos</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Backup and Storage Card -->
+            <div class="settings-card">
+              <h3>Backup & Persistência de Dados</h3>
+              <p>Os dados das Ordens de Serviço são salvos com segurança no armazenamento local do navegador (LocalStorage). Você pode exportar backups ou restaurar a qualquer momento.</p>
+
+              <div class="backup-actions">
+                <button type="button" id="btn-export-backup" class="btn btn-outline">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                  <span>Baixar Backup (JSON)</span>
+                </button>
+
+                <label class="btn btn-outline">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+                  <span>Restaurar Backup</span>
+                  <input type="file" id="input-import-backup" accept=".json" style="display: none;">
+                </label>
+
+                <button type="button" id="btn-reset-demo" class="btn btn-secondary">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="1 4 1 10 7 10"></polyline><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path></svg>
+                  <span>Recarregar Exemplos de Saquarema</span>
+                </button>
+              </div>
+            </div>
+
+          </div>
+        </section>
+
+      </div>
+    </main>
+
+  </div>
+
+  <!-- ============================================== -->
+  <!-- MODAL / RELATÓRIO OFICIAL DE O.S. (A4 & PDF)   -->
+  <!-- ============================================== -->
+  <div id="modal-report" class="report-modal-overlay" style="display: none;">
+    
+    <!-- Modal Toolbar (Hidden during print) -->
+    <div class="report-toolbar no-print">
+      <div class="report-toolbar-left">
+        <button id="btn-close-report" class="btn btn-outline btn-sm">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+          <span>Voltar ao Sistema</span>
+        </button>
+        <span class="report-os-indicator" id="toolbar-os-num">OS-2026-0001</span>
+      </div>
+
+      <div class="report-toolbar-actions">
+        <button id="btn-report-whatsapp" class="btn btn-whatsapp btn-sm">
+          <svg width="18" height="18" viewBox="0 0 448 512" fill="currentColor"><path d="M380.9 97.1c-41.9-42-97.7-65.1-157-65.1-122.4 0-222 99.6-222 222 0 39.1 10.2 77.3 29.6 111L0 480 117.7 449.1c32.4 17.7 68.9 27 106.1 27l.1 0c122.3 0 224.1-99.6 224.1-222 0-59.3-25.2-115-67.1-157zm-157 341.6c-33.2 0-65.7-8.9-94-25.7l-6.7-4-69.8 18.3 18.6-68.1-4.4-7c-18.5-29.4-28.2-63.3-28.2-98.2 0-101.7 82.8-184.5 184.6-184.5 49.3 0 95.6 19.2 130.4 54.1s56.2 81.2 56.1 130.5c0 101.8-84.9 184.6-186.6 184.6zM325.1 300.5c-5.5-2.8-32.8-16.2-37.9-18-5.1-1.9-8.8-2.8-12.5 2.8s-14.3 18-17.6 21.8c-3.2 3.7-6.5 4.2-12 1.4-32.6-16.3-54-29.1-75.5-66-5.7-9.8 5.7-9.1 16.3-30.3 1.8-3.7 .9-6.9-.5-9.7s-12.5-30.1-17.1-41.2c-4.5-10.8-9.1-9.3-12.5-9.5-3.2-.2-6.9-.2-10.6-.2s-9.7 1.4-14.8 6.9c-5.1 5.6-19.4 19-19.4 46.3s19.9 53.7 22.6 57.4c2.8 3.7 39.1 59.7 94.8 83.8 35.2 15.2 49 16.5 66.6 13.9 10.7-1.6 32.8-13.4 37.4-26.4s4.6-24.1 3.2-26.4c-1.3-2.5-5-3.9-10.5-6.6z"></path></svg>
+          <span>Enviar p/ Cliente via WhatsApp</span>
+        </button>
+
+        <button id="btn-report-print" class="btn btn-primary btn-sm">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
+          <span>Imprimir / Salvar em PDF</span>
+        </button>
+
+        <button id="btn-report-edit" class="btn btn-secondary btn-sm">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+          <span>Editar O.S.</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Official Printable Document Page (A4 Paper View) -->
+    <div class="report-document-sheet" id="printable-report">
+      
+      <!-- Report Header -->
+      <header class="doc-header">
+        <div class="doc-brand">
+          <img src="/images/logo-helptec.png" alt="Helptec Lagos" class="doc-logo">
+          <div class="doc-company-details">
+            <span class="doc-tagline">Elétrica & Climatização em Saquarema</span>
+            <span class="doc-contact">WhatsApp: <strong>(22) 99820-2012</strong> · helpteclagos.com.br</span>
+            <span class="doc-city">Saquarema · Rio de Janeiro</span>
+          </div>
+        </div>
+
+        <div class="doc-os-meta">
+          <div class="doc-meta-title">RELATÓRIO DE SERVIÇO</div>
+          <div class="doc-os-code" id="doc-os-number">OS-2026-0001</div>
+          <div class="doc-status-badge" id="doc-status-badge">CONCLUÍDO</div>
+          <div class="doc-date-line">Data: <strong id="doc-date">29/10/2026</strong></div>
+        </div>
+      </header>
+
+      <!-- Client & Location Grid -->
+      <section class="doc-section doc-client-location">
+        <div class="doc-box">
+          <div class="doc-box-title">DADOS DO CLIENTE</div>
+          <div class="doc-box-content">
+            <div class="doc-row"><span>Cliente:</span> <strong id="doc-client-name">Nome do Cliente</strong></div>
+            <div class="doc-row"><span>Telefone / WhatsApp:</span> <span id="doc-client-phone">(22) 99999-9999</span></div>
+            <div class="doc-row"><span>CPF / CNPJ:</span> <span id="doc-client-cpf">Não informado</span></div>
+            <div class="doc-row"><span>Tipo de Imóvel:</span> <span id="doc-client-tipo">Residencial</span></div>
+          </div>
+        </div>
+
+        <div class="doc-box">
+          <div class="doc-box-title">LOCALIZAÇÃO DO ATENDIMENTO</div>
+          <div class="doc-box-content">
+            <div class="doc-row"><span>Endereço:</span> <strong id="doc-location-address">Av. Saquarema, 1200</strong></div>
+            <div class="doc-row"><span>Bairro:</span> <span id="doc-location-bairro">Bacaxá - Saquarema/RJ</span></div>
+            <div class="doc-row"><span>Ponto de Ref.:</span> <span id="doc-location-ref">Próximo ao comércio</span></div>
+            <div class="doc-row doc-coords-row"><span>Coordenadas GPS:</span> <span id="doc-location-coords">-22.9234, -42.5123</span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Technical Assignment Details -->
+      <div class="doc-tech-strip">
+        <span>Técnico Responsável: <strong id="doc-technician">Carlos Eduardo</strong></span>
+        <span>Horário do Atendimento: <strong id="doc-time">09:30</strong></span>
+        <span>Empresa Prestadora: <strong>Helptec Lagos Serviços Técnicos</strong></span>
+      </div>
+
+      <!-- Services Executed Table -->
+      <section class="doc-section">
+        <div class="doc-section-title">DISCRIMINAÇÃO DOS SERVIÇOS EXECUTADOS</div>
+        <table class="doc-table">
+          <thead>
+            <tr>
+              <th style="width: 55%;">Serviço Realizado</th>
+              <th style="width: 15%; text-align: center;">Qtd</th>
+              <th style="width: 15%; text-align: right;">Unitário</th>
+              <th style="width: 15%; text-align: right;">Total</th>
+            </tr>
+          </thead>
+          <tbody id="doc-tbody-services">
+            <!-- Rendered dynamically -->
+          </tbody>
+        </table>
+      </section>
+
+      <!-- Materials Applied (Rendered if exists) -->
+      <section class="doc-section" id="doc-section-materials" style="display: none;">
+        <div class="doc-section-title">MATERIAIS E COMPONENTES APLICADOS</div>
+        <table class="doc-table">
+          <thead>
+            <tr>
+              <th style="width: 55%;">Descrição do Material / Peça</th>
+              <th style="width: 15%; text-align: center;">Qtd</th>
+              <th style="width: 15%; text-align: right;">Unitário</th>
+              <th style="width: 15%; text-align: right;">Total</th>
+            </tr>
+          </thead>
+          <tbody id="doc-tbody-materials">
+            <!-- Rendered dynamically -->
+          </tbody>
+        </table>
+      </section>
+
+      <!-- Technical Report & Scope of Work -->
+      <section class="doc-section">
+        <div class="doc-section-title">PARECER TÉCNICO & RELATO DOS TRABALHOS</div>
+        <div class="doc-report-text" id="doc-technical-notes">
+          Serviço executado em conformidade com as normas técnicas vigentes (ABNT NBR 5410 para instalações elétricas de baixa tensão e boas práticas de climatização).
+        </div>
+      </section>
+
+      <!-- Photos / Evidence Section (Rendered if exists) -->
+      <section class="doc-section" id="doc-section-photos" style="display: none;">
+        <div class="doc-section-title">REGISTRO FOTOGRÁFICO DO ATENDIMENTO</div>
+        <div class="doc-photos-container" id="doc-photos-container">
+          <!-- Rendered dynamically -->
+        </div>
+      </section>
+
+      <!-- Financial & Payment Summary -->
+      <section class="doc-section doc-financial-section">
+        <div class="doc-terms-box">
+          <div class="doc-terms-title">TERMO DE GARANTIA & RECOMENDAÇÕES</div>
+          <p id="doc-warranty-text">Garantia de 90 dias sobre a mão de obra prestada.</p>
+          <p id="doc-recommendations-text" style="font-size: 11px; margin-top: 4px; color: #555;"></p>
+        </div>
+
+        <div class="doc-totals-box">
+          <div class="doc-total-line">
+            <span>Subtotal de Serviços:</span>
+            <span id="doc-total-services">R$ 0,00</span>
+          </div>
+          <div class="doc-total-line" id="doc-line-materials" style="display: none;">
+            <span>Subtotal de Materiais:</span>
+            <span id="doc-total-materials">R$ 0,00</span>
+          </div>
+          <div class="doc-total-line" id="doc-line-discount" style="display: none;">
+            <span>Desconto Concedido:</span>
+            <span id="doc-total-discount">- R$ 0,00</span>
+          </div>
+          <div class="doc-grand-total-line">
+            <span>VALOR TOTAL:</span>
+            <span id="doc-grand-total">R$ 0,00</span>
+          </div>
+          <div class="doc-payment-status-badge">
+            <span id="doc-payment-info">Pagamento: Pix (Pago)</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Signatures Footer -->
+      <footer class="doc-signatures-section">
+        <div class="doc-signature-block">
+          <div class="signature-line-box">
+            <div class="tech-signature-text">HELPTEC LAGOS</div>
+          </div>
+          <div class="sig-name" id="doc-sig-technician">Carlos Eduardo (Técnico)</div>
+          <div class="sig-role">Helptec Lagos Serviços Técnicos</div>
+        </div>
+
+        <div class="doc-signature-block">
+          <div class="signature-line-box">
+            <img id="doc-client-signature-img" src="" alt="Assinatura do Cliente" style="display: none;" class="doc-rendered-sig">
+          </div>
+          <div class="sig-name" id="doc-sig-client">Assinatura do Cliente / Recebedor</div>
+          <div class="sig-role">Aprovação do Atendimento e Serviços</div>
+        </div>
+      </footer>
+
+      <!-- Document Footer Note -->
+      <div class="doc-footer-legal">
+        <span>Helptec Lagos · Saquarema/RJ · (22) 99820-2012 · Documento gerado pelo Sistema Helptec OS</span>
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- Dynamic Datalist for fast customer autocomplete across the system -->
+  <datalist id="clients-datalist"></datalist>
+
+  <!-- ========================================================================= -->
+  <!-- MODAL: CRIADOR & EDITOR DE ORÇAMENTO RÁPIDO                               -->
+  <!-- ========================================================================= -->
+  <div id="modal-quote-editor" class="quote-modal-overlay" style="display: none;">
+    <div class="quote-modal-window">
+      
+      <!-- Modal Header -->
+      <header class="quote-modal-header">
+        <div class="quote-modal-title-group">
+          <div class="badge-quote-code" id="modal-quote-number-display">ORC-2026-NOVO</div>
+          <div>
+            <h2>Orçamento & Proposta Rápida</h2>
+            <p>Monte propostas em menos de 1 minuto e envie direto pelo WhatsApp</p>
+          </div>
+        </div>
+        <button type="button" id="btn-close-quote-editor" class="btn-icon-close" title="Fechar formulário">&times;</button>
+      </header>
+
+      <!-- Modal Body -->
+      <form id="form-quote-editor" class="quote-modal-body" novalidate>
+        <input type="hidden" id="field-quote-id" value="">
+
+        <!-- Step 1: Cliente e Contato -->
+        <div class="quick-form-card">
+          <div class="quick-form-title">
+            <span class="step-num">1</span>
+            <strong>Dados do Cliente & Bairro</strong>
+          </div>
+
+          <div class="quick-grid col-3">
+            <div class="form-group col-span-2">
+              <label for="quote-client-name">Nome do Cliente / Empresa <span class="req">*</span></label>
+              <input type="text" id="quote-client-name" class="form-control" list="clients-datalist" placeholder="Ex: Juliana Mendes (ou escolha cliente já atendido)" autocomplete="off" required>
+            </div>
+
+            <div class="form-group">
+              <label for="quote-client-phone">WhatsApp do Cliente <span class="req">*</span></label>
+              <div class="input-icon-group">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>
+                <input type="tel" id="quote-client-phone" class="form-control" placeholder="(22) 99820-0000" required>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bairros Rápidos de Saquarema -->
+          <div class="quick-chips-wrapper">
+            <span class="chips-label">Toque para selecionar o bairro em Saquarema:</span>
+            <div class="chips-container" id="quote-bairros-chips">
+              <button type="button" class="chip-btn" data-bairro="Bacaxá">Bacaxá</button>
+              <button type="button" class="chip-btn" data-bairro="Itaúna">Itaúna</button>
+              <button type="button" class="chip-btn" data-bairro="Porto da Roça">Porto da Roça</button>
+              <button type="button" class="chip-btn" data-bairro="Gravatá">Gravatá</button>
+              <button type="button" class="chip-btn" data-bairro="Centro">Centro</button>
+              <button type="button" class="chip-btn" data-bairro="Vilatur">Vilatur</button>
+              <button type="button" class="chip-btn" data-bairro="Boqueirão">Boqueirão</button>
+              <button type="button" class="chip-btn" data-bairro="Jaconé">Jaconé</button>
+              <button type="button" class="chip-btn" data-bairro="Sampaio Corrêa">Sampaio Corrêa</button>
+            </div>
+          </div>
+
+          <div class="quick-grid col-3 mt-10">
+            <div class="form-group col-span-2">
+              <label for="quote-client-address">Endereço / Referência (Opcional)</label>
+              <input type="text" id="quote-client-address" class="form-control" placeholder="Ex: Av. Saquarema, 1200 - próx. à praça">
+            </div>
+
+            <div class="form-group">
+              <label for="quote-client-bairro">Bairro / Região</label>
+              <input type="text" id="quote-client-bairro" class="form-control" placeholder="Saquarema" value="Bacaxá">
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 2: Serviços & Presets de 1-Clique -->
+        <div class="quick-form-card">
+          <div class="quick-form-title">
+            <span class="step-num">2</span>
+            <strong>Serviços & Mão de Obra</strong>
+            <span class="title-tip">Toque em qualquer serviço abaixo para adicionar na hora:</span>
+          </div>
+
+          <!-- Fast Presets Grid -->
+          <div class="quote-presets-grid">
+            <button type="button" class="preset-card-btn" data-type="service" data-name="Instalação Split 9k-12k BTUs" data-price="450" data-desc="Fixação, furação, conexões flangeadas, vácuo na tubulação e teste de rendimento">
+              <span class="preset-icon">❄️</span>
+              <div class="preset-info">
+                <strong>Instalação Split 9k/12k</strong>
+                <span>R$ 450,00</span>
+              </div>
+            </button>
+
+            <button type="button" class="preset-card-btn" data-type="service" data-name="Instalação Split 18k-24k BTUs" data-price="650" data-desc="Instalação completa de máquina de maior capacidade, suporte e teste térmico">
+              <span class="preset-icon">❄️</span>
+              <div class="preset-info">
+                <strong>Instalação Split 18k/24k</strong>
+                <span>R$ 650,00</span>
+              </div>
+            </button>
+
+            <button type="button" class="preset-card-btn" data-type="service" data-name="Higienização Completa Ar Split" data-price="180" data-desc="Limpeza química bactericida profunda da turbina, serpentina, bandeja e desobstrução de dreno">
+              <span class="preset-icon">✨</span>
+              <div class="preset-info">
+                <strong>Higienização Ar Split</strong>
+                <span>R$ 180,00</span>
+              </div>
+            </button>
+
+            <button type="button" class="preset-card-btn" data-type="service" data-name="Carga de Gás Refrigerante + Teste de Estanqueidade" data-price="250" data-desc="Localização de microvazamentos, vácuo com bomba e recarga de fluído por pesagem">
+              <span class="preset-icon">🧪</span>
+              <div class="preset-info">
+                <strong>Carga de Gás Split</strong>
+                <span>R$ 250,00</span>
+              </div>
+            </button>
+
+            <button type="button" class="preset-card-btn" data-type="service" data-name="Troca de Disjuntor DIN / Circuito" data-price="120" data-desc="Substituição por disjuntor normatizado, reaperto de conexões e verificação de aquecimento">
+              <span class="preset-icon">⚡</span>
+              <div class="preset-info">
+                <strong>Troca de Disjuntor</strong>
+                <span>R$ 120,00</span>
+              </div>
+            </button>
+
+            <button type="button" class="preset-card-btn" data-type="service" data-name="Reforma / Montagem de Quadro QDC" data-price="380" data-desc="Organização de barramentos pente, identificação de circuitos e instalação de DR/DPS">
+              <span class="preset-icon">⚡</span>
+              <div class="preset-info">
+                <strong>Quadro Elétrico (QDC)</strong>
+                <span>R$ 380,00</span>
+              </div>
+            </button>
+
+            <button type="button" class="preset-card-btn" data-type="service" data-name="Instalação de Tomada / Interruptor" data-price="60" data-desc="Substituição ou puxada de ponto novo com caixa de sobrepor/embutir">
+              <span class="preset-icon">🔌</span>
+              <div class="preset-info">
+                <strong>Tomada / Interruptor</strong>
+                <span>R$ 60,00</span>
+              </div>
+            </button>
+
+            <button type="button" class="preset-card-btn" data-type="service" data-name="Instalação de Chuveiro Elétrico" data-price="100" data-desc="Instalação com conector de porcelana ou wago, aterramento e teste de carga">
+              <span class="preset-icon">🚿</span>
+              <div class="preset-info">
+                <strong>Chuveiro Elétrico</strong>
+                <span>R$ 100,00</span>
+              </div>
+            </button>
+
+            <button type="button" class="preset-card-btn" data-type="service" data-name="Poste Padrão Enel Monofásico" data-price="850" data-desc="Montagem de poste padrão homologado com aterramento para ligação nova">
+              <span class="preset-icon">🏗️</span>
+              <div class="preset-info">
+                <strong>Poste Padrão Enel</strong>
+                <span>R$ 850,00</span>
+              </div>
+            </button>
+
+            <button type="button" class="preset-card-btn" data-type="service" data-name="Visita Técnica / Avaliação Diagnóstica" data-price="100" data-desc="Deslocamento e diagnóstico no local com emissão de orçamento técnico">
+              <span class="preset-icon">🔍</span>
+              <div class="preset-info">
+                <strong>Visita Diagnóstica</strong>
+                <span>R$ 100,00</span>
+              </div>
+            </button>
+          </div>
+
+          <!-- Custom service add -->
+          <div class="custom-add-bar">
+            <input type="text" id="quote-custom-serv-name" class="form-control flex-grow" placeholder="Ou digite outro serviço personalizado...">
+            <input type="number" id="quote-custom-serv-qtd" class="form-control w-80px" value="1" min="1" step="1" title="Qtd">
+            <input type="number" id="quote-custom-serv-price" class="form-control w-120px" placeholder="Valor R$" min="0" step="1">
+            <button type="button" id="btn-add-quote-service" class="btn btn-secondary">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+              <span>Adicionar</span>
+            </button>
+          </div>
+
+          <!-- Services Items List -->
+          <div class="quote-items-table-wrapper">
+            <table class="quick-table">
+              <thead>
+                <tr>
+                  <th>Serviço Proposto</th>
+                  <th style="width: 100px; text-align: center;">Qtd</th>
+                  <th style="width: 130px; text-align: right;">Unitário</th>
+                  <th style="width: 130px; text-align: right;">Subtotal</th>
+                  <th style="width: 40px;"></th>
+                </tr>
+              </thead>
+              <tbody id="quote-services-tbody">
+                <!-- Injected dynamically -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Step 3: Peças & Materiais Inclusos (Opcional) -->
+        <div class="quick-form-card">
+          <div class="quick-form-title">
+            <span class="step-num">3</span>
+            <strong>Materiais & Peças (Opcional)</strong>
+            <span class="title-tip">Se o orçamento incluir materiais fornecidos pela Helptec</span>
+          </div>
+
+          <div class="custom-add-bar">
+            <input type="text" id="quote-custom-mat-name" class="form-control flex-grow" placeholder="Descrição do material (ex: Tubulação de cobre, suporte fibra, disjuntor Steck)...">
+            <input type="number" id="quote-custom-mat-qtd" class="form-control w-80px" value="1" min="1" step="1" title="Qtd">
+            <input type="number" id="quote-custom-mat-price" class="form-control w-120px" placeholder="Valor R$" min="0" step="1">
+            <button type="button" id="btn-add-quote-material" class="btn btn-secondary">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+              <span>Adicionar Peça</span>
+            </button>
+          </div>
+
+          <div class="quote-items-table-wrapper">
+            <table class="quick-table">
+              <thead>
+                <tr>
+                  <th>Peça / Material</th>
+                  <th style="width: 100px; text-align: center;">Qtd</th>
+                  <th style="width: 130px; text-align: right;">Unitário</th>
+                  <th style="width: 130px; text-align: right;">Subtotal</th>
+                  <th style="width: 40px;"></th>
+                </tr>
+              </thead>
+              <tbody id="quote-materials-tbody">
+                <!-- Injected dynamically -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Step 4: Condições Comerciais & Prazos -->
+        <div class="quick-form-card">
+          <div class="quick-form-title">
+            <span class="step-num">4</span>
+            <strong>Condições Comerciais & Prazos</strong>
+          </div>
+
+          <div class="quick-grid col-3">
+            <div class="form-group">
+              <label>Validade da Proposta:</label>
+              <div class="chips-container" id="quote-validity-chips">
+                <button type="button" class="chip-btn" data-days="7">7 dias</button>
+                <button type="button" class="chip-btn active" data-days="10">10 dias</button>
+                <button type="button" class="chip-btn" data-days="15">15 dias</button>
+                <button type="button" class="chip-btn" data-days="30">30 dias</button>
+              </div>
+              <input type="hidden" id="quote-validity-days" value="10">
+            </div>
+
+            <div class="form-group">
+              <label for="quote-execution-time">Prazo de Execução:</label>
+              <select id="quote-execution-time" class="form-control">
+                <option value="Imediato (mesmo dia)">Imediato (mesmo dia)</option>
+                <option value="1 a 2 dias úteis" selected>1 a 2 dias úteis</option>
+                <option value="2 a 4 dias úteis">2 a 4 dias úteis</option>
+                <option value="A combinar com o cliente">A combinar com o cliente</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="quote-payment-terms">Forma de Pagamento:</label>
+              <select id="quote-payment-terms" class="form-control">
+                <option value="Pix à vista com desconto ou Cartão até 12x" selected>Pix à vista / Cartão até 12x</option>
+                <option value="Pix (Chave WhatsApp Helptec)">Pix (Chave WhatsApp / CNPJ)</option>
+                <option value="Cartão de Crédito parcelado">Cartão de Crédito em até 12x</option>
+                <option value="50% na aprovação + 50% na conclusão">50% Entrada + 50% na Conclusão</option>
+                <option value="Dinheiro à vista">Dinheiro à vista</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="quote-discount">Desconto Concedido (R$):</label>
+              <input type="number" id="quote-discount" class="form-control" value="0" min="0" step="5" placeholder="0,00">
+            </div>
+
+            <div class="form-group">
+              <label for="quote-technician">Técnico / Responsável:</label>
+              <select id="quote-technician" class="form-control">
+                <option value="Fernando Silva - Climatização" selected>Fernando Silva (Climatização)</option>
+                <option value="Carlos Eduardo - Eletricista">Carlos Eduardo (Eletricista)</option>
+                <option value="Rodrigo Santos - Padrão/ART">Rodrigo Santos (Padrão & ART)</option>
+                <option value="Equipe Técnica Helptec">Equipe Técnica Helptec</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="quote-status-select">Status do Orçamento:</label>
+              <select id="quote-status-select" class="form-control">
+                <option value="pendente" selected>⏳ Aguardando Resposta</option>
+                <option value="aprovado">✅ Aprovado pelo Cliente</option>
+                <option value="recusado">❌ Recusado / Expirado</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group mt-10">
+            <label for="quote-notes">Observações do Orçamento / Recomendações:</label>
+            <input type="text" id="quote-notes" class="form-control" placeholder="Ex: Mão de obra especializada com garantia de 90 dias sobre a instalação.">
+          </div>
+        </div>
+
+      </form>
+
+      <!-- Sticky Footer Actions & Totals -->
+      <footer class="quote-modal-footer">
+        <div class="quote-totals-summary">
+          <div class="quote-tot-col">
+            <span class="tot-label">Serviços:</span>
+            <strong id="quote-tot-services">R$ 0,00</strong>
+          </div>
+          <div class="quote-tot-col" id="quote-tot-materials-col" style="display: none;">
+            <span class="tot-label">Peças:</span>
+            <strong id="quote-tot-materials">R$ 0,00</strong>
+          </div>
+          <div class="quote-tot-col" id="quote-tot-discount-col" style="display: none;">
+            <span class="tot-label">Desconto:</span>
+            <strong id="quote-tot-discount">- R$ 0,00</strong>
+          </div>
+          <div class="quote-grand-total-col">
+            <span class="tot-label">TOTAL PROPOSTA:</span>
+            <strong id="quote-grand-total">R$ 0,00</strong>
+          </div>
+        </div>
+
+        <div class="quote-actions-btns">
+          <button type="button" id="btn-save-quote-only" class="btn btn-outline">
+            <span>Salvar</span>
+          </button>
+
+          <button type="button" id="btn-save-send-quote-wa" class="btn btn-whatsapp btn-pulse">
+            <svg width="20" height="20" viewBox="0 0 448 512" fill="currentColor"><path d="M380.9 97.1c-41.9-42-97.7-65.1-157-65.1-122.4 0-222 99.6-222 222 0 39.1 10.2 77.3 29.6 111L0 480 117.7 449.1c32.4 17.7 68.9 27 106.1 27l.1 0c122.3 0 224.1-99.6 224.1-222 0-59.3-25.2-115-67.1-157zm-157 341.6c-33.2 0-65.7-8.9-94-25.7l-6.7-4-69.8 18.3 18.6-68.1-4.4-7c-18.5-29.4-28.2-63.3-28.2-98.2 0-101.7 82.8-184.5 184.6-184.5 49.3 0 95.6 19.2 130.4 54.1s56.2 81.2 56.1 130.5c0 101.8-84.9 184.6-186.6 184.6zM325.1 300.5c-5.5-2.8-32.8-16.2-37.9-18-5.1-1.9-8.8-2.8-12.5 2.8s-14.3 18-17.6 21.8c-3.2 3.7-6.5 4.2-12 1.4-32.6-16.3-54-29.1-75.5-66-5.7-9.8 5.7-9.1 16.3-30.3 1.8-3.7 .9-6.9-.5-9.7s-12.5-30.1-17.1-41.2c-4.5-10.8-9.1-9.3-12.5-9.5-3.2-.2-6.9-.2-10.6-.2s-9.7 1.4-14.8 6.9c-5.1 5.6-19.4 19-19.4 46.3s19.9 53.7 22.6 57.4c2.8 3.7 39.1 59.7 94.8 83.8 35.2 15.2 49 16.5 66.6 13.9 10.7-1.6 32.8-13.4 37.4-26.4s4.6-24.1 3.2-26.4c-1.3-2.5-5-3.9-10.5-6.6z"></path></svg>
+            <span>Salvar & Enviar no WhatsApp</span>
+          </button>
+        </div>
+      </footer>
+
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- MODAL: CONFIGURAÇÃO DE METAS & COMISSÕES (ADMINISTRADOR)                  -->
+  <!-- ========================================================================= -->
+  <div id="modal-admin-settings" class="quote-modal-overlay" style="display: none;">
+    <div class="quote-modal-window" style="max-width: 750px;">
+      <header class="quote-modal-header">
+        <div class="quote-modal-title-group">
+          <div class="badge-quote-code">ADMIN</div>
+          <div>
+            <h2>Configurar Metas & Comissões de Técnicos</h2>
+            <p>Defina metas da Helptec e as porcentagens (%) de repasse de cada profissional</p>
+          </div>
+        </div>
+        <button type="button" id="btn-close-admin-settings" class="btn-icon-close">&times;</button>
+      </header>
+
+      <div class="quote-modal-body">
+        <!-- Bloco 1: Metas da Empresa -->
+        <div class="quick-form-card">
+          <div class="quick-form-title">
+            <span class="step-num">🎯</span>
+            <strong>Metas da Empresa Helptec Lagos</strong>
+          </div>
+          <div class="quick-grid col-3">
+            <div class="form-group">
+              <label for="admin-meta-mes">Meta Mensal de Faturamento (R$):</label>
+              <input type="number" id="admin-meta-mes" class="form-control" value="20000" min="1000" step="500">
+            </div>
+
+            <div class="form-group">
+              <label for="admin-meta-os">Meta Mensal de Atendimentos (O.S.):</label>
+              <input type="number" id="admin-meta-os" class="form-control" value="30" min="5" step="1">
+            </div>
+
+            <div class="form-group">
+              <label for="admin-meta-semana">Meta Semanal de Faturamento (R$):</label>
+              <input type="number" id="admin-meta-semana" class="form-control" value="5000" min="500" step="250">
+            </div>
+          </div>
+        </div>
+
+        <!-- Bloco 2: Porcentagem de Valores para os Técnicos -->
+        <div class="quick-form-card">
+          <div class="quick-form-title">
+            <span class="step-num">👷</span>
+            <strong>Porcentagem (%) de Comissão por Técnico</strong>
+            <span class="title-tip">Calculada sobre o valor de mão de obra realizada</span>
+          </div>
+
+          <div id="admin-techs-list" class="admin-tech-config-list">
+            <!-- Rendered dynamically -->
+          </div>
+
+          <button type="button" id="btn-add-tech-row" class="btn btn-outline btn-sm mt-10">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+            <span>+ Cadastrar Outro Técnico</span>
+          </button>
+        </div>
+      </div>
+
+      <footer class="quote-modal-footer">
+        <button type="button" id="btn-cancel-admin-settings" class="btn btn-outline">Cancelar</button>
+        <button type="button" id="btn-save-admin-settings" class="btn btn-primary">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"></polyline></svg>
+          <span>Salvar Metas & Comissões</span>
+        </button>
+      </footer>
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- MODAL: EXTRATO DETALHADO DO TÉCNICO                                       -->
+  <!-- ========================================================================= -->
+  <div id="modal-tech-statement" class="quote-modal-overlay" style="display: none;">
+    <div class="quote-modal-window" style="max-width: 800px;">
+      <header class="quote-modal-header">
+        <div class="quote-modal-title-group">
+          <div class="badge-quote-code">EXTRATO</div>
+          <div>
+            <h2 id="tech-statement-name">Extrato do Técnico</h2>
+            <p id="tech-statement-period">Período de Atendimento</p>
+          </div>
+        </div>
+        <button type="button" id="btn-close-tech-statement" class="btn-icon-close">&times;</button>
+      </header>
+
+      <div class="quote-modal-body">
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>O.S.</th>
+                <th>Data</th>
+                <th>Cliente</th>
+                <th>Serviço(s)</th>
+                <th style="text-align: right;">Mão de Obra</th>
+                <th style="text-align: center;">Comissão (%)</th>
+                <th style="text-align: right;">Repasse</th>
+              </tr>
+            </thead>
+            <tbody id="tech-statement-tbody">
+              <!-- Rendered dynamically -->
+            </tbody>
+            <tfoot>
+              <tr class="table-subtotal-row">
+                <td colspan="4" style="text-align: right; font-weight: 700;">TOTAL DO REPASSE:</td>
+                <td id="tech-statement-total-serv" style="text-align: right; font-weight: 700;">R$ 0,00</td>
+                <td></td>
+                <td id="tech-statement-total-repasse" style="text-align: right; font-weight: 800; color: #2e7d32;">R$ 0,00</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </div>
+
+      <footer class="quote-modal-footer">
+        <button type="button" id="btn-close-statement-footer" class="btn btn-outline">Fechar</button>
+        <button type="button" id="btn-tech-statement-wa" class="btn btn-whatsapp">
+          <svg width="18" height="18" viewBox="0 0 448 512" fill="currentColor"><path d="M380.9 97.1c-41.9-42-97.7-65.1-157-65.1-122.4 0-222 99.6-222 222 0 39.1 10.2 77.3 29.6 111L0 480 117.7 449.1c32.4 17.7 68.9 27 106.1 27l.1 0c122.3 0 224.1-99.6 224.1-222 0-59.3-25.2-115-67.1-157zm-157 341.6c-33.2 0-65.7-8.9-94-25.7l-6.7-4-69.8 18.3 18.6-68.1-4.4-7c-18.5-29.4-28.2-63.3-28.2-98.2 0-101.7 82.8-184.5 184.6-184.5 49.3 0 95.6 19.2 130.4 54.1s56.2 81.2 56.1 130.5c0 101.8-84.9 184.6-186.6 184.6zM325.1 300.5c-5.5-2.8-32.8-16.2-37.9-18-5.1-1.9-8.8-2.8-12.5 2.8s-14.3 18-17.6 21.8c-3.2 3.7-6.5 4.2-12 1.4-32.6-16.3-54-29.1-75.5-66-5.7-9.8 5.7-9.1 16.3-30.3 1.8-3.7 .9-6.9-.5-9.7s-12.5-30.1-17.1-41.2c-4.5-10.8-9.1-9.3-12.5-9.5-3.2-.2-6.9-.2-10.6-.2s-9.7 1.4-14.8 6.9c-5.1 5.6-19.4 19-19.4 46.3s19.9 53.7 22.6 57.4c2.8 3.7 39.1 59.7 94.8 83.8 35.2 15.2 49 16.5 66.6 13.9 10.7-1.6 32.8-13.4 37.4-26.4s4.6-24.1 3.2-26.4c-1.3-2.5-5-3.9-10.5-6.6z"></path></svg>
+          <span>Enviar Extrato no WhatsApp do Técnico</span>
+        </button>
+      </footer>
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- MODAL: PROPOSTA COMERCIAL OFICIAL (A4 / IMPRESSÃO / PDF)                  -->
+  <!-- ========================================================================= -->
+  <div id="modal-quote-report" class="report-modal-overlay" style="display: none;">
+    <!-- Toolbar -->
+    <div class="report-toolbar no-print">
+      <div class="report-toolbar-left">
+        <button id="btn-close-quote-report" class="btn btn-outline btn-sm">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+          <span>Voltar</span>
+        </button>
+        <span class="report-os-indicator" id="toolbar-quote-num">ORC-2026-0001</span>
+      </div>
+
+      <div class="report-toolbar-actions">
+        <button id="btn-quote-report-whatsapp" class="btn btn-whatsapp btn-sm">
+          <svg width="18" height="18" viewBox="0 0 448 512" fill="currentColor"><path d="M380.9 97.1c-41.9-42-97.7-65.1-157-65.1-122.4 0-222 99.6-222 222 0 39.1 10.2 77.3 29.6 111L0 480 117.7 449.1c32.4 17.7 68.9 27 106.1 27l.1 0c122.3 0 224.1-99.6 224.1-222 0-59.3-25.2-115-67.1-157zm-157 341.6c-33.2 0-65.7-8.9-94-25.7l-6.7-4-69.8 18.3 18.6-68.1-4.4-7c-18.5-29.4-28.2-63.3-28.2-98.2 0-101.7 82.8-184.5 184.6-184.5 49.3 0 95.6 19.2 130.4 54.1s56.2 81.2 56.1 130.5c0 101.8-84.9 184.6-186.6 184.6zM325.1 300.5c-5.5-2.8-32.8-16.2-37.9-18-5.1-1.9-8.8-2.8-12.5 2.8s-14.3 18-17.6 21.8c-3.2 3.7-6.5 4.2-12 1.4-32.6-16.3-54-29.1-75.5-66-5.7-9.8 5.7-9.1 16.3-30.3 1.8-3.7 .9-6.9-.5-9.7s-12.5-30.1-17.1-41.2c-4.5-10.8-9.1-9.3-12.5-9.5-3.2-.2-6.9-.2-10.6-.2s-9.7 1.4-14.8 6.9c-5.1 5.6-19.4 19-19.4 46.3s19.9 53.7 22.6 57.4c2.8 3.7 39.1 59.7 94.8 83.8 35.2 15.2 49 16.5 66.6 13.9 10.7-1.6 32.8-13.4 37.4-26.4s4.6-24.1 3.2-26.4c-1.3-2.5-5-3.9-10.5-6.6z"></path></svg>
+          <span>Enviar no WhatsApp</span>
+        </button>
+
+        <button id="btn-quote-report-print" class="btn btn-primary btn-sm">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
+          <span>Imprimir / PDF</span>
+        </button>
+
+        <button id="btn-quote-report-convert" class="btn btn-secondary btn-sm" title="Aprovar e gerar Ordem de Serviço na hora">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+          <span>Aprovar & Gerar O.S.</span>
+        </button>
+
+        <button id="btn-quote-report-edit" class="btn btn-outline btn-sm">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+          <span>Editar</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Official A4 Document Page -->
+    <div class="report-document-sheet" id="printable-quote-report">
+      <header class="doc-header">
+        <div class="doc-brand">
+          <img src="/images/logo-helptec.png" alt="Helptec Lagos" class="doc-logo">
+          <div class="doc-company-details">
+            <span class="doc-tagline">Elétrica & Climatização em Saquarema</span>
+            <span class="doc-contact">WhatsApp: <strong>(22) 99820-2012</strong> · helpteclagos.com.br</span>
+            <span class="doc-city">Saquarema · Região dos Lagos · RJ</span>
+          </div>
+        </div>
+
+        <div class="doc-os-meta">
+          <div class="doc-meta-title" style="color:#b78103;">PROPOSTA COMERCIAL</div>
+          <div class="doc-os-code" id="doc-quote-number">ORC-2026-0001</div>
+          <div class="doc-status-badge" id="doc-quote-status-badge">AGUARDANDO</div>
+          <div class="doc-date-line">Emissão: <strong id="doc-quote-date">--/--/----</strong></div>
+          <div class="doc-date-line">Validade até: <strong id="doc-quote-valid-until" style="color:#b78103;">--/--/----</strong></div>
+        </div>
+      </header>
+
+      <!-- Client & Location Details -->
+      <section class="doc-section">
+        <div class="doc-section-title">DADOS DO CLIENTE & LOCALIZAÇÃO</div>
+        <div class="doc-grid-2">
+          <div class="doc-box">
+            <div class="doc-box-title">Identificação do Cliente</div>
+            <div class="doc-row"><span>Cliente / Empresa:</span> <strong id="doc-quote-client-name">--</strong></div>
+            <div class="doc-row"><span>Telefone / WhatsApp:</span> <span id="doc-quote-client-phone">--</span></div>
+            <div class="doc-row"><span>Tipo de Imóvel:</span> <span id="doc-quote-client-type">Residencial</span></div>
+          </div>
+          <div class="doc-box">
+            <div class="doc-box-title">Local da Execução</div>
+            <div class="doc-row"><span>Endereço:</span> <span id="doc-quote-client-address">--</span></div>
+            <div class="doc-row"><span>Bairro / Região:</span> <strong id="doc-quote-client-bairro">Saquarema</strong></div>
+            <div class="doc-row"><span>Técnico Responsável:</span> <span id="doc-quote-technician">Helptec Lagos</span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Services Proposed -->
+      <section class="doc-section">
+        <div class="doc-section-title">SERVIÇOS PROPOSTOS & MÃO DE OBRA QUALIFICADA</div>
+        <table class="doc-table">
+          <thead>
+            <tr>
+              <th style="width: 55%;">Serviço / Descrição Técnica</th>
+              <th style="width: 15%; text-align: center;">Qtd</th>
+              <th style="width: 15%; text-align: right;">Unitário</th>
+              <th style="width: 15%; text-align: right;">Total</th>
+            </tr>
+          </thead>
+          <tbody id="doc-quote-tbody-services">
+            <!-- Rendered dynamically -->
+          </tbody>
+        </table>
+      </section>
+
+      <!-- Materials Included (if any) -->
+      <section class="doc-section" id="doc-quote-section-materials" style="display: none;">
+        <div class="doc-section-title">MATERIAIS E COMPONENTES INCLUSOS</div>
+        <table class="doc-table">
+          <thead>
+            <tr>
+              <th style="width: 55%;">Descrição do Material / Peça</th>
+              <th style="width: 15%; text-align: center;">Qtd</th>
+              <th style="width: 15%; text-align: right;">Unitário</th>
+              <th style="width: 15%; text-align: right;">Total</th>
+            </tr>
+          </thead>
+          <tbody id="doc-quote-tbody-materials">
+            <!-- Rendered dynamically -->
+          </tbody>
+        </table>
+      </section>
+
+      <!-- Financial & Conditions -->
+      <section class="doc-section doc-financial-section">
+        <div class="doc-terms-box">
+          <div class="doc-terms-title">CONDIÇÕES COMERCIAIS & GARANTIA</div>
+          <p id="doc-quote-warranty-text">🛡️ <strong>Garantia Helptec:</strong> Garantia de 90 dias sobre a mão de obra prestada (Art. 26 do CDC).</p>
+          <p id="doc-quote-time-text" style="font-size: 12px; margin-top: 5px; color: #333;">⏱️ <strong>Prazo de Execução:</strong> 1 a 2 dias úteis.</p>
+          <p id="doc-quote-notes-text" style="font-size: 11px; margin-top: 6px; color: #555;"></p>
+          <div style="margin-top: 10px; padding: 8px 12px; background: #fef9db; border: 1px solid #ffe082; border-radius: 6px; font-size: 11.5px; color: #6d4c00;">
+            👉 <strong>Como aprovar esta proposta:</strong> Basta responder à mensagem em nosso WhatsApp <strong>(22) 99820-2012</strong> confirmando a aprovação para agendarmos a data do atendimento.
+          </div>
+        </div>
+
+        <div class="doc-totals-box">
+          <div class="doc-total-line">
+            <span>Subtotal de Serviços:</span>
+            <span id="doc-quote-total-services">R$ 0,00</span>
+          </div>
+          <div class="doc-total-line" id="doc-quote-line-materials" style="display: none;">
+            <span>Subtotal de Peças:</span>
+            <span id="doc-quote-total-materials">R$ 0,00</span>
+          </div>
+          <div class="doc-total-line" id="doc-quote-line-discount" style="display: none;">
+            <span>Desconto Comercial:</span>
+            <span id="doc-quote-total-discount">- R$ 0,00</span>
+          </div>
+          <div class="doc-grand-total-line">
+            <span>VALOR TOTAL:</span>
+            <span id="doc-quote-grand-total">R$ 0,00</span>
+          </div>
+          <div class="doc-payment-status-badge" style="background:#fff8e1; border-color:#ffe082; color:#8d5b00;">
+            <span id="doc-quote-payment-info">Pagamento: Pix / Cartão</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Signature / Approval Footer -->
+      <footer class="doc-signatures-section">
+        <div class="doc-signature-block">
+          <div class="signature-line-box">
+            <div class="tech-signature-text">HELPTEC LAGOS</div>
+          </div>
+          <div class="sig-name" id="doc-quote-sig-technician">Fernando Silva</div>
+          <div class="sig-role">Helptec Lagos · Saquarema/RJ</div>
+        </div>
+
+        <div class="doc-signature-block">
+          <div class="signature-line-box">
+            <div style="font-size: 12px; color: #999; font-style: italic; line-height: 50px;">Aprovação via WhatsApp / Assinatura</div>
+          </div>
+          <div class="sig-name" id="doc-quote-sig-client">De Acordo do Cliente</div>
+          <div class="sig-role">Autorização para Execução dos Serviços</div>
+        </div>
+      </footer>
+
+      <div class="doc-footer-legal">
+        <span>Helptec Lagos · Saquarema/RJ · (22) 99820-2012 · Proposta válida pelo prazo estipulado neste documento</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- MODAL: CONFIGURAÇÃO DE METAS & COMISSÕES (ADMINISTRADOR)                  -->
+  <!-- ========================================================================= -->
+  <div id="modal-admin-settings" class="quote-modal-overlay" style="display: none;">
+    <div class="quote-modal-window" style="max-width: 750px;">
+      <header class="quote-modal-header">
+        <div class="quote-modal-title-group">
+          <div class="badge-quote-code">ADMIN</div>
+          <div>
+            <h2>Configurar Metas & Comissões de Técnicos</h2>
+            <p>Defina metas da Helptec e as porcentagens (%) de repasse de cada profissional</p>
+          </div>
+        </div>
+        <button type="button" id="btn-close-admin-settings" class="btn-icon-close">&times;</button>
+      </header>
+
+      <div class="quote-modal-body">
+        <!-- Bloco 1: Metas da Empresa -->
+        <div class="quick-form-card">
+          <div class="quick-form-title">
+            <span class="step-num">🎯</span>
+            <strong>Metas da Empresa Helptec Lagos</strong>
+          </div>
+          <div class="quick-grid col-3">
+            <div class="form-group">
+              <label for="admin-meta-mes">Meta Mensal de Faturamento (R$):</label>
+              <input type="number" id="admin-meta-mes" class="form-control" value="20000" min="1000" step="500">
+            </div>
+
+            <div class="form-group">
+              <label for="admin-meta-os">Meta Mensal de Atendimentos (O.S.):</label>
+              <input type="number" id="admin-meta-os" class="form-control" value="30" min="5" step="1">
+            </div>
+
+            <div class="form-group">
+              <label for="admin-meta-semana">Meta Semanal de Faturamento (R$):</label>
+              <input type="number" id="admin-meta-semana" class="form-control" value="5000" min="500" step="250">
+            </div>
+          </div>
+        </div>
+
+        <!-- Bloco 2: Porcentagem de Valores para os Técnicos -->
+        <div class="quick-form-card">
+          <div class="quick-form-title">
+            <span class="step-num">👷</span>
+            <strong>Porcentagem (%) de Comissão por Técnico</strong>
+            <span class="title-tip">Calculada sobre o valor de mão de obra realizada</span>
+          </div>
+
+          <div id="admin-techs-list" class="admin-tech-config-list">
+            <!-- Rendered dynamically -->
+          </div>
+
+          <button type="button" id="btn-add-tech-row" class="btn btn-outline btn-sm mt-10">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+            <span>+ Cadastrar Outro Técnico</span>
+          </button>
+        </div>
+      </div>
+
+      <footer class="quote-modal-footer">
+        <button type="button" id="btn-cancel-admin-settings" class="btn btn-outline">Cancelar</button>
+        <button type="button" id="btn-save-admin-settings" class="btn btn-primary">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"></polyline></svg>
+          <span>Salvar Metas & Comissões</span>
+        </button>
+      </footer>
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- MODAL: EXTRATO DETALHADO DO TÉCNICO                                       -->
+  <!-- ========================================================================= -->
+  <div id="modal-tech-statement" class="quote-modal-overlay" style="display: none;">
+    <div class="quote-modal-window" style="max-width: 800px;">
+      <header class="quote-modal-header">
+        <div class="quote-modal-title-group">
+          <div class="badge-quote-code">EXTRATO</div>
+          <div>
+            <h2 id="tech-statement-name">Extrato do Técnico</h2>
+            <p id="tech-statement-period">Período de Atendimento</p>
+          </div>
+        </div>
+        <button type="button" id="btn-close-tech-statement" class="btn-icon-close">&times;</button>
+      </header>
+
+      <div class="quote-modal-body">
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>O.S.</th>
+                <th>Data</th>
+                <th>Cliente</th>
+                <th>Serviço(s)</th>
+                <th style="text-align: right;">Mão de Obra</th>
+                <th style="text-align: center;">Comissão (%)</th>
+                <th style="text-align: right;">Repasse</th>
+              </tr>
+            </thead>
+            <tbody id="tech-statement-tbody">
+              <!-- Rendered dynamically -->
+            </tbody>
+            <tfoot>
+              <tr class="table-subtotal-row">
+                <td colspan="4" style="text-align: right; font-weight: 700;">TOTAL DO REPASSE:</td>
+                <td id="tech-statement-total-serv" style="text-align: right; font-weight: 700;">R$ 0,00</td>
+                <td></td>
+                <td id="tech-statement-total-repasse" style="text-align: right; font-weight: 800; color: #2e7d32;">R$ 0,00</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </div>
+
+      <footer class="quote-modal-footer">
+        <button type="button" id="btn-close-statement-footer" class="btn btn-outline">Fechar</button>
+        <button type="button" id="btn-tech-statement-wa" class="btn btn-whatsapp">
+          <svg width="18" height="18" viewBox="0 0 448 512" fill="currentColor"><path d="M380.9 97.1c-41.9-42-97.7-65.1-157-65.1-122.4 0-222 99.6-222 222 0 39.1 10.2 77.3 29.6 111L0 480 117.7 449.1c32.4 17.7 68.9 27 106.1 27l.1 0c122.3 0 224.1-99.6 224.1-222 0-59.3-25.2-115-67.1-157zm-157 341.6c-33.2 0-65.7-8.9-94-25.7l-6.7-4-69.8 18.3 18.6-68.1-4.4-7c-18.5-29.4-28.2-63.3-28.2-98.2 0-101.7 82.8-184.5 184.6-184.5 49.3 0 95.6 19.2 130.4 54.1s56.2 81.2 56.1 130.5c0 101.8-84.9 184.6-186.6 184.6zM325.1 300.5c-5.5-2.8-32.8-16.2-37.9-18-5.1-1.9-8.8-2.8-12.5 2.8s-14.3 18-17.6 21.8c-3.2 3.7-6.5 4.2-12 1.4-32.6-16.3-54-29.1-75.5-66-5.7-9.8 5.7-9.1 16.3-30.3 1.8-3.7 .9-6.9-.5-9.7s-12.5-30.1-17.1-41.2c-4.5-10.8-9.1-9.3-12.5-9.5-3.2-.2-6.9-.2-10.6-.2s-9.7 1.4-14.8 6.9c-5.1 5.6-19.4 19-19.4 46.3s19.9 53.7 22.6 57.4c2.8 3.7 39.1 59.7 94.8 83.8 35.2 15.2 49 16.5 66.6 13.9 10.7-1.6 32.8-13.4 37.4-26.4s4.6-24.1 3.2-26.4c-1.3-2.5-5-3.9-10.5-6.6z"></path></svg>
+          <span>Enviar Extrato no WhatsApp do Técnico</span>
+        </button>
+      </footer>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast" style="display: none;">
+    <span id="toast-message">Notificação</span>
+  </div>
+
+  <!-- Main JavaScript App Logic -->
+  <script type="module" src="/main.js"></script>
+</body>
+</html>

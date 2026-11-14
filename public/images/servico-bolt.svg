@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 260">
+  <rect width="480" height="260" fill="#eef1e9"/>
+  <circle cx="245" cy="132" r="106" fill="#e6ebdf"/>
+  <!-- Caixa embutida com moldura, trilhos e duas fileiras de disjuntores. -->
+  <rect x="122" y="24" width="236" height="218" rx="13" fill="#d5ddcf"/>
+  <rect x="115" y="18" width="236" height="218" rx="12" fill="#fafbf7" stroke="#89958a" stroke-width="3"/>
+  <rect x="132" y="37" width="202" height="180" rx="7" fill="#dce3d6" stroke="#b5c1ad" stroke-width="2"/>
+  <rect x="143" y="54" width="180" height="64" rx="4" fill="#73816d"/>
+  <rect x="143" y="135" width="180" height="64" rx="4" fill="#73816d"/>
+  <g fill="#fff" stroke="#a1ad99" stroke-width="1.5">
+    <path d="M150 58h27v56h-27Zm28 0h27v56h-27Zm28 0h27v56h-27Zm28 0h27v56h-27Zm28 0h27v56h-27Zm28 0h27v56h-27Z"/>
+    <path d="M150 139h27v56h-27Zm28 0h27v56h-27Zm28 0h27v56h-27Zm28 0h27v56h-27Zm28 0h27v56h-27Zm28 0h27v56h-27Z"/>
+  </g>
+  <g fill="#304a3b">
+    <rect x="156" y="76" width="15" height="23" rx="2"/><rect x="184" y="76" width="15" height="23" rx="2"/><rect x="212" y="76" width="15" height="23" rx="2"/><rect x="240" y="76" width="15" height="23" rx="2"/><rect x="268" y="76" width="15" height="23" rx="2"/><rect x="296" y="76" width="15" height="23" rx="2"/>
+    <rect x="156" y="157" width="15" height="23" rx="2"/><rect x="184" y="157" width="15" height="23" rx="2"/><rect x="212" y="157" width="15" height="23" rx="2"/><rect x="240" y="157" width="15" height="23" rx="2"/><rect x="268" y="157" width="15" height="23" rx="2"/><rect x="296" y="157" width="15" height="23" rx="2"/>
+  </g>
+  <path d="M158 82h11m17 0h11m17 0h11m17 0h11m17 0h11m17 0h11M158 163h11m17 0h11m17 0h11m17 0h11m17 0h11m17 0h11" stroke="#ebc841" stroke-width="4"/>
+  <path d="M157 66h13m15 0h13m15 0h13m15 0h13m15 0h13m15 0h13M157 147h13m15 0h13m15 0h13m15 0h13m15 0h13m15 0h13" stroke="#d0d8c9" stroke-width="2"/>
+  <g fill="#899780"><circle cx="124" cy="28" r="2"/><circle cx="342" cy="28" r="2"/><circle cx="124" cy="226" r="2"/><circle cx="342" cy="226" r="2"/></g>
+  <path d="M368 181h26m-26 12h42M67 68h26M67 80h18" stroke="#b6c2ad" stroke-width="3"/>
+</svg>
