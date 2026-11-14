@@ -2911,6 +2911,356 @@ textarea.form-control {
 }
 
 /* ==========================================================================
+   UNIFIED LOGIN SCREEN & AUTHENTICATION
+   ========================================================================== */
+
+.login-screen-overlay {
+  position: fixed;
+  inset: 0;
+  background: radial-gradient(circle at 50% 20%, #1e3a2d 0%, #0d1a14 100%);
+  z-index: 2000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  backdrop-filter: blur(8px);
+}
+
+.login-card {
+  width: 100%;
+  max-width: 440px;
+  background-color: var(--color-surface);
+  border: 1px solid rgba(247, 203, 11, 0.25);
+  border-radius: var(--radius-xl);
+  padding: 32px 28px;
+  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.45);
+  animation: modalScaleIn 0.22s ease-out;
+}
+
+.login-header {
+  text-align: center;
+  margin-bottom: 24px;
+}
+
+.login-logo-box {
+  width: 72px;
+  height: 72px;
+  background-color: #ffffff;
+  border-radius: 18px;
+  padding: 8px;
+  margin: 0 auto 12px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.15);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.login-logo {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.login-title {
+  font-size: 26px;
+  font-weight: 900;
+  color: var(--color-ink);
+  letter-spacing: -0.5px;
+  margin: 4px 0 2px;
+}
+
+.login-title span {
+  color: #b78103;
+}
+
+.login-subtitle {
+  font-size: 13px;
+  color: var(--color-muted);
+}
+
+.login-error-alert {
+  background-color: #fde8e8;
+  color: #9b1c1c;
+  border: 1px solid #f8b4b4;
+  border-radius: var(--radius-md);
+  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 18px;
+}
+
+.input-with-icon {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.input-with-icon svg {
+  position: absolute;
+  left: 12px;
+  color: var(--color-muted);
+  pointer-events: none;
+}
+
+.input-with-icon .form-control {
+  padding-left: 38px;
+}
+
+.label-row-between {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+}
+
+.btn-text-xs {
+  background: none;
+  border: none;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--color-green);
+  cursor: pointer;
+  padding: 0;
+}
+
+.btn-text-xs:hover {
+  text-decoration: underline;
+}
+
+.login-quick-access {
+  margin-top: 24px;
+  padding-top: 18px;
+  border-top: 1px dashed var(--color-line);
+}
+
+.quick-title-row {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--color-muted);
+  letter-spacing: 0.5px;
+  margin-bottom: 10px;
+}
+
+.quick-chips {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.login-demo-chip {
+  background-color: var(--color-bg);
+  border: 1px solid var(--color-line-dark);
+  border-radius: var(--radius-sm);
+  padding: 7px 10px;
+  font-size: 11px;
+  color: var(--color-ink);
+  cursor: pointer;
+  transition: all 0.15s ease;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.login-demo-chip:hover {
+  background-color: #f7f3e8;
+  border-color: var(--color-yellow);
+  transform: translateY(-1px);
+}
+
+/* User Session Badge in Header */
+.user-session-badge {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background-color: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(247, 203, 11, 0.35);
+  border-radius: 30px;
+  padding: 4px 12px 4px 8px;
+  color: #ffffff;
+}
+
+.user-avatar {
+  font-size: 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.user-info-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+
+.user-name {
+  font-size: 12px;
+  font-weight: 700;
+  max-width: 130px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.user-role-tag {
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  color: var(--color-yellow);
+  letter-spacing: 0.4px;
+}
+
+.btn-logout {
+  background: rgba(255, 255, 255, 0.15);
+  border: none;
+  color: #ffffff;
+  border-radius: 20px;
+  padding: 4px 10px;
+  font-size: 11px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  margin-left: 4px;
+  transition: all 0.15s ease;
+}
+
+.btn-logout:hover {
+  background-color: #b91c1c;
+  color: #ffffff;
+}
+
+/* Admin Technician Management Cards */
+.admin-tech-management-section {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-lg);
+  padding: 22px 24px;
+  margin-bottom: 24px;
+  box-shadow: var(--shadow-sm);
+}
+
+.tech-users-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 16px;
+  margin-top: 18px;
+}
+
+.tech-user-card {
+  background-color: var(--color-bg);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-md);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  transition: all 0.2s ease;
+}
+
+.tech-user-card:hover {
+  border-color: var(--color-line-dark);
+  box-shadow: var(--shadow-sm);
+}
+
+.tech-user-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.tech-user-info-grp {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.tech-user-avatar {
+  font-size: 24px;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background-color: #ffffff;
+  border: 1px solid var(--color-line);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: var(--shadow-xs);
+  flex-shrink: 0;
+}
+
+.tech-user-titles strong {
+  display: block;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--color-ink);
+}
+
+.tech-user-titles span {
+  font-size: 12px;
+  color: var(--color-muted);
+}
+
+.tech-status-badge {
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  padding: 3px 8px;
+  border-radius: 12px;
+  letter-spacing: 0.3px;
+}
+
+.tech-status-badge.active {
+  background-color: #def7ec;
+  color: #03543f;
+}
+
+.tech-status-badge.inactive {
+  background-color: #fde8e8;
+  color: #9b1c1c;
+}
+
+.tech-user-details {
+  background-color: #ffffff;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  font-size: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.tech-detail-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.tech-detail-label {
+  color: var(--color-muted);
+  font-weight: 600;
+}
+
+.tech-detail-val {
+  font-weight: 700;
+  color: var(--color-ink);
+}
+
+.tech-user-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+/* ==========================================================================
    PRINT MEDIA STYLES (A4 CLEAN PRINT)
    ========================================================================== */
 

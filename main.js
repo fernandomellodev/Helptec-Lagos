@@ -540,11 +540,71 @@ const SAMPLE_QUOTES = [
 ];
 
 // =============================================================================
-// 2. ESTADO GLOBAL DA APLICAÇÃO
+// 2. ESTADO GLOBAL DA APLICAÇÃO & SEGURANÇA
 // =============================================================================
 const STORAGE_KEY = "helptec_os_records_v1";
 const STORAGE_KEY_QUOTES = "helptec_quotes_records_v1";
 const STORAGE_KEY_ADMIN_CONFIG = "helptec_admin_config_v1";
+const STORAGE_KEY_USERS = "helptec_users_v2";
+const STORAGE_KEY_AUTH = "helptec_auth_session_v1";
+
+const DEFAULT_USERS = [
+  {
+    id: "usr-admin",
+    username: "admin",
+    senha: "admin123",
+    nome: "Administrador Helptec",
+    role: "admin",
+    cargo: "Diretoria / Gestão Helptec",
+    tel: "22998202012",
+    chavePix: "financeiro@helpteclagos.com.br",
+    avatar: "👑",
+    ativo: true,
+    dataCriacao: "2026-10-01"
+  },
+  {
+    id: "usr-fernando",
+    username: "fernando",
+    senha: "123456",
+    nome: "Fernando Silva - Climatização",
+    role: "tecnico",
+    cargo: "Técnico em Climatização / HVAC",
+    tel: "22998202012",
+    chavePix: "(22) 99820-2012",
+    comissao: 40,
+    avatar: "❄️",
+    ativo: true,
+    dataCriacao: "2026-10-15"
+  },
+  {
+    id: "usr-carlos",
+    username: "carlos",
+    senha: "123456",
+    nome: "Carlos Eduardo - Eletricista",
+    role: "tecnico",
+    cargo: "Eletricista Instalador",
+    tel: "22998451234",
+    chavePix: "carlos.eletrica@email.com",
+    comissao: 40,
+    avatar: "⚡",
+    ativo: true,
+    dataCriacao: "2026-10-15"
+  },
+  {
+    id: "usr-rodrigo",
+    username: "rodrigo",
+    senha: "123456",
+    nome: "Rodrigo Santos - Padrão/ART",
+    role: "tecnico",
+    cargo: "Eletrotécnico / Padrão Enel",
+    tel: "22999337711",
+    chavePix: "rodrigo.padrao@email.com",
+    comissao: 35,
+    avatar: "📐",
+    ativo: true,
+    dataCriacao: "2026-10-20"
+  }
+];
 
 const DEFAULT_ADMIN_CONFIG = {
   metaMensalFaturamento: 20000,
@@ -560,6 +620,9 @@ const DEFAULT_ADMIN_CONFIG = {
 
 let workOrders = [];
 let quotes = [];
+let systemUsers = [];
+let currentUser = null;
+let filterOnlyMyOrders = false;
 let adminConfig = { ...DEFAULT_ADMIN_CONFIG };
 let currentAdminPeriod = "mes_atual"; // "semana_atual", "mes_atual", "mes_anterior", "todos"
 let currentStatementTech = null;
@@ -588,6 +651,9 @@ let hasSignature = false;
 // =============================================================================
 document.addEventListener("DOMContentLoaded", () => {
   loadData();
+  loadUsers();
+  setupAuthModule();
+  setupTechUserModalEvents();
   setupNavigation();
   setupFilterAndSearch();
   setupFormEvents();
@@ -603,10 +669,20 @@ document.addEventListener("DOMContentLoaded", () => {
   window.addEventListener("online", updateNetworkStatus);
   window.addEventListener("offline", updateNetworkStatus);
 
+  // Botão "Minhas O.S." para técnicos
+  const btnMyOs = document.getElementById("btn-filter-my-os");
+  btnMyOs?.addEventListener("click", () => {
+    filterOnlyMyOrders = !filterOnlyMyOrders;
+    applyUserSession();
+  });
+
   // Render inicial
   renderWorkOrdersList();
   renderQuotesList();
   renderDashboard();
+
+  // Validação de sessão salva ou exibição de tela de login
+  checkAuthSession();
 });
 
 function loadData() {
@@ -670,6 +746,49 @@ function saveAdminConfig() {
   }
 }
 
+function loadUsers() {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY_USERS);
+    if (saved) {
+      systemUsers = JSON.parse(saved);
+      // Garante que o administrador existe
+      if (!systemUsers.some(u => u.username === "admin")) {
+        systemUsers.unshift(DEFAULT_USERS[0]);
+      }
+    } else {
+      systemUsers = [...DEFAULT_USERS];
+      saveUsers();
+    }
+  } catch (e) {
+    console.error("Erro ao carregar usuários:", e);
+    systemUsers = [...DEFAULT_USERS];
+  }
+
+  syncTechsWithAdminConfig();
+}
+
+function saveUsers() {
+  try {
+    localStorage.setItem(STORAGE_KEY_USERS, JSON.stringify(systemUsers));
+  } catch (e) {
+    console.error("Erro ao salvar usuários:", e);
+  }
+}
+
+function syncTechsWithAdminConfig() {
+  const activeTechUsers = systemUsers.filter(u => u.role === "tecnico" && u.ativo !== false);
+  
+  if (activeTechUsers.length > 0) {
+    adminConfig.tecnicos = activeTechUsers.map(u => ({
+      nome: u.nome,
+      comissao: Number(u.comissao) || 40,
+      chavePix: u.chavePix || "",
+      tel: u.tel || ""
+    }));
+    saveAdminConfig();
+  }
+}
+
 function saveData() {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(workOrders));
@@ -715,6 +834,221 @@ function updateNetworkStatus() {
     indicator.className = "status-indicator offline";
     label.textContent = "Modo Offline";
     statusEl.title = "Sem internet. Dados salvos localmente no dispositivo.";
+  }
+}
+
+// =============================================================================
+// 3.1 AUTENTICAÇÃO, CONTROLE DE ACESSO & SESSÃO
+// =============================================================================
+function setupAuthModule() {
+  const loginOverlay = document.getElementById("login-screen");
+  const loginForm = document.getElementById("form-login");
+  const userInput = document.getElementById("login-username");
+  const passInput = document.getElementById("login-password");
+  const errorAlert = document.getElementById("login-error-alert");
+  const errorText = document.getElementById("login-error-text");
+  const btnTogglePass = document.getElementById("btn-toggle-login-pass");
+  const btnLogout = document.getElementById("btn-logout");
+
+  // Alternar visualização da senha
+  btnTogglePass?.addEventListener("click", () => {
+    if (passInput.type === "password") {
+      passInput.type = "text";
+      btnTogglePass.textContent = "Ocultar";
+    } else {
+      passInput.type = "password";
+      btnTogglePass.textContent = "Mostrar";
+    }
+  });
+
+  // Atalhos de credenciais rápidas / demonstração
+  document.querySelectorAll(".login-demo-chip").forEach(chip => {
+    chip.addEventListener("click", () => {
+      const u = chip.dataset.user;
+      const p = chip.dataset.pass;
+      if (userInput) userInput.value = u;
+      if (passInput) passInput.value = p;
+      if (errorAlert) errorAlert.style.display = "none";
+      loginForm?.requestSubmit();
+    });
+  });
+
+  // Envio do formulário de login
+  loginForm?.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const username = (userInput?.value || "").trim().toLowerCase();
+    const password = (passInput?.value || "").trim();
+
+    if (!username || !password) {
+      if (errorAlert) {
+        errorText.textContent = "Preencha o usuário e a senha de acesso.";
+        errorAlert.style.display = "flex";
+      }
+      return;
+    }
+
+    const foundUser = systemUsers.find(u => (u.username || "").toLowerCase() === username);
+
+    if (!foundUser || foundUser.senha !== password) {
+      if (errorAlert) {
+        errorText.textContent = "Credenciais inválidas. Verifique o usuário e senha.";
+        errorAlert.style.display = "flex";
+      }
+      return;
+    }
+
+    if (foundUser.ativo === false) {
+      if (errorAlert) {
+        errorText.textContent = "Esta conta de técnico está desativada. Consulte o Administrador.";
+        errorAlert.style.display = "flex";
+      }
+      return;
+    }
+
+    // Sucesso na autenticação
+    if (errorAlert) errorAlert.style.display = "none";
+    currentUser = foundUser;
+
+    try {
+      localStorage.setItem(STORAGE_KEY_AUTH, JSON.stringify({
+        userId: foundUser.id,
+        loginAt: new Date().toISOString()
+      }));
+    } catch (err) {
+      console.warn("Não foi possível salvar sessão no localStorage:", err);
+    }
+
+    if (loginOverlay) loginOverlay.style.display = "none";
+    if (userInput) userInput.value = "";
+    if (passInput) passInput.value = "";
+
+    applyUserSession();
+    showToast(`👋 Olá, ${currentUser.nome}! Acesso concedido como ${currentUser.role === "admin" ? "Administrador" : "Técnico"}.`);
+  });
+
+  // Logout
+  btnLogout?.addEventListener("click", () => {
+    if (confirm("Deseja realmente sair do sistema?")) {
+      handleLogout();
+    }
+  });
+}
+
+function handleLogout() {
+  try {
+    localStorage.removeItem(STORAGE_KEY_AUTH);
+  } catch (e) {}
+
+  currentUser = null;
+  const loginOverlay = document.getElementById("login-screen");
+  if (loginOverlay) {
+    loginOverlay.style.display = "flex";
+    const u = document.getElementById("login-username");
+    const p = document.getElementById("login-password");
+    const err = document.getElementById("login-error-alert");
+    if (u) u.value = "";
+    if (p) p.value = "";
+    if (err) err.style.display = "none";
+  }
+
+  // Oculta badge do usuário no header
+  const sessionBadge = document.getElementById("user-session-badge");
+  if (sessionBadge) sessionBadge.style.display = "none";
+
+  showToast("Sessão finalizada com sucesso.");
+}
+
+function checkAuthSession() {
+  const loginOverlay = document.getElementById("login-screen");
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY_AUTH);
+    if (raw) {
+      const sess = JSON.parse(raw);
+      const user = systemUsers.find(u => u.id === sess.userId && u.ativo !== false);
+      if (user) {
+        currentUser = user;
+        if (loginOverlay) loginOverlay.style.display = "none";
+        applyUserSession();
+        return;
+      }
+    }
+  } catch (e) {
+    console.error("Erro ao verificar sessão salva:", e);
+  }
+
+  // Sem sessão válida
+  currentUser = null;
+  if (loginOverlay) loginOverlay.style.display = "flex";
+}
+
+function applyUserSession() {
+  if (!currentUser) return;
+
+  // 1. Atualiza badge do usuário no Header
+  const sessionBadge = document.getElementById("user-session-badge");
+  const avatarEl = document.getElementById("header-user-avatar");
+  const nameEl = document.getElementById("header-user-name");
+  const roleEl = document.getElementById("header-user-role");
+
+  if (sessionBadge) sessionBadge.style.display = "flex";
+  if (avatarEl) avatarEl.textContent = currentUser.avatar || (currentUser.role === "admin" ? "👑" : "👨‍🔧");
+  if (nameEl) nameEl.textContent = currentUser.nome ? currentUser.nome.split(" - ")[0] : "Usuário";
+  if (roleEl) roleEl.textContent = currentUser.role === "admin" ? "ADMIN" : "TÉCNICO";
+
+  // 2. Proteção de Acesso à Aba Admin & Metas
+  const navDashboard = document.getElementById("nav-tab-dashboard");
+  if (navDashboard) {
+    if (currentUser.role === "admin") {
+      navDashboard.style.display = "inline-flex";
+    } else {
+      navDashboard.style.display = "none";
+      if (currentTab === "tab-dashboard") {
+        switchTab("tab-list");
+      }
+    }
+  }
+
+  // 3. Botão "Minhas O.S." para técnicos
+  const btnMyOs = document.getElementById("btn-filter-my-os");
+  const lblMyOs = document.getElementById("label-filter-my-os");
+  if (btnMyOs) {
+    if (currentUser.role === "tecnico") {
+      btnMyOs.style.display = "inline-flex";
+      const shortName = currentUser.nome.split(" ")[0];
+      if (lblMyOs) lblMyOs.textContent = filterOnlyMyOrders ? `✓ Minhas O.S. (${shortName})` : `👤 Minhas O.S. (${shortName})`;
+      btnMyOs.classList.toggle("active", filterOnlyMyOrders);
+    } else {
+      btnMyOs.style.display = "none";
+      filterOnlyMyOrders = false;
+    }
+  }
+
+  // 4. Popula selects de técnicos em todo o sistema
+  populateTechnicianDropdowns();
+
+  // 5. Atualiza telas
+  renderWorkOrdersList();
+  renderQuotesList();
+  if (currentUser.role === "admin") {
+    renderDashboard();
+  }
+}
+
+function populateTechnicianDropdowns() {
+  const selectTec = document.getElementById("field-tecnico");
+  if (!selectTec) return;
+
+  const activeTechs = systemUsers.filter(u => u.role === "tecnico" && u.ativo !== false);
+  const currentVal = selectTec.value;
+
+  selectTec.innerHTML = activeTechs.map(t => `
+    <option value="${escapeHTML(t.nome)}">${escapeHTML(t.nome)}</option>
+  `).join("") + `<option value="Equipe Técnica Helptec">Equipe Técnica Helptec</option>`;
+
+  if (currentUser && currentUser.role === "tecnico") {
+    selectTec.value = currentUser.nome;
+  } else if (currentVal && activeTechs.some(t => t.nome === currentVal)) {
+    selectTec.value = currentVal;
   }
 }
 
@@ -771,6 +1105,11 @@ function setupNavigation() {
 }
 
 function switchTab(tabId) {
+  if (tabId === "tab-dashboard" && currentUser?.role !== "admin") {
+    showToast("⛔ Acesso restrito: Apenas o Administrador pode visualizar o Painel Financeiro e Metas.");
+    return;
+  }
+
   currentTab = tabId;
 
   // Atualiza botões
@@ -817,6 +1156,12 @@ function openNewForm(orderToEdit = null) {
     // Data de hoje padrão
     document.getElementById("field-data").value = getTodayISODate();
     document.getElementById("field-hora").value = getCurrentTimeString();
+
+    // Se usuário for técnico de campo, pré-seleciona ele como responsável
+    if (currentUser && currentUser.role === "tecnico") {
+      const selectTec = document.getElementById("field-tecnico");
+      if (selectTec) selectTec.value = currentUser.nome;
+    }
   }
 
   switchTab("tab-form");
@@ -877,6 +1222,14 @@ function renderWorkOrdersList() {
 
   // Filtra dados
   const filtered = workOrders.filter(os => {
+    // Filtro "Minhas O.S." para técnicos de campo
+    if (filterOnlyMyOrders && currentUser && currentUser.role === "tecnico") {
+      const shortName = (currentUser.nome || "").toLowerCase().split(" ")[0];
+      if (!os.tecnico || !os.tecnico.toLowerCase().includes(shortName)) {
+        return false;
+      }
+    }
+
     // Filtro status
     if (statusFilter !== "all" && os.status !== statusFilter) return false;
 
@@ -2355,6 +2708,9 @@ function renderDashboard() {
   // 6. Atualiza Tabela de Comissões por Técnico
   renderTechCommissionsTable(techStats);
 
+  // 6.1 Atualiza Gestão de Técnicos e Credenciais (Acesso do Administrador)
+  renderAdminTechUsersGrid();
+
   // 7. Gráficos de Especialidades e Bairros no período selecionado
   renderCategoryBars(periodOrders.length > 0 ? periodOrders : workOrders);
   renderBairrosBars(periodOrders.length > 0 ? periodOrders : workOrders);
@@ -2602,6 +2958,277 @@ function renderRecentPeriodOrdersTable(ordersList) {
       <td><span class="badge-status ${os.status}" style="font-size:10px;padding:2px 8px;">${statusLabels[os.status] || os.status}</span></td>
     </tr>
   `).join("") || '<tr><td colspan="7" style="text-align:center;padding:12px;">Nenhum atendimento registrado no período selecionado.</td></tr>';
+}
+
+// =============================================================================
+// GESTÃO DE TÉCNICOS & CONTROLE DE ACESSO (PAINEL DO ADMINISTRADOR)
+// =============================================================================
+function renderAdminTechUsersGrid() {
+  const container = document.getElementById("admin-tech-users-grid");
+  if (!container) return;
+
+  const techs = systemUsers.filter(u => u.role === "tecnico");
+
+  if (techs.length === 0) {
+    container.innerHTML = `
+      <div style="grid-column: 1/-1; text-align: center; padding: 30px; color: var(--color-muted);">
+        Nenhum técnico cadastrado ainda. Clique em "+ Cadastrar Técnico" para adicionar.
+      </div>
+    `;
+    return;
+  }
+
+  container.innerHTML = techs.map(tech => {
+    const isAtivo = tech.ativo !== false;
+    const parts = (tech.nome || "").split(" - ");
+    const nomePrincipal = parts[0] || tech.nome;
+    const especialidade = parts[1] || tech.cargo || "Técnico Especialista";
+
+    return `
+      <div class="tech-user-card" data-id="${tech.id}">
+        <div class="tech-user-header">
+          <div class="tech-user-info-grp">
+            <div class="tech-user-avatar">${tech.avatar || "👨‍🔧"}</div>
+            <div class="tech-user-titles">
+              <strong>${escapeHTML(nomePrincipal)}</strong>
+              <span>${escapeHTML(especialidade)}</span>
+            </div>
+          </div>
+          <span class="tech-status-badge ${isAtivo ? "active" : "inactive"}">
+            ${isAtivo ? "Ativo" : "Inativo"}
+          </span>
+        </div>
+
+        <div class="tech-user-details">
+          <div class="tech-detail-row">
+            <span class="tech-detail-label">Usuário Login:</span>
+            <span class="tech-detail-val">@${escapeHTML(tech.username)}</span>
+          </div>
+          <div class="tech-detail-row">
+            <span class="tech-detail-label">Comissão Padrão:</span>
+            <span class="tech-detail-val" style="color:var(--color-green);">${tech.comissao || 40}% sobre M.O.</span>
+          </div>
+          <div class="tech-detail-row">
+            <span class="tech-detail-label">WhatsApp:</span>
+            <span class="tech-detail-val">${escapeHTML(tech.tel || "Não cadastrado")}</span>
+          </div>
+          <div class="tech-detail-row">
+            <span class="tech-detail-label">Chave Pix:</span>
+            <span class="tech-detail-val" style="font-size:11px;">${escapeHTML(tech.chavePix || "Não informada")}</span>
+          </div>
+        </div>
+
+        <div class="tech-user-actions">
+          <button type="button" class="btn btn-outline btn-sm btn-edit-tech-user" data-id="${tech.id}" style="flex:1;">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+            <span>Editar / Senha</span>
+          </button>
+          <button type="button" class="btn btn-whatsapp btn-sm btn-tech-user-wa" data-name="${escapeHTML(tech.nome)}" title="Enviar Fechamento no WhatsApp">
+            <svg width="14" height="14" viewBox="0 0 448 512" fill="currentColor"><path d="M380.9 97.1c-41.9-42-97.7-65.1-157-65.1-122.4 0-222 99.6-222 222 0 39.1 10.2 77.3 29.6 111L0 480 117.7 449.1c32.4 17.7 68.9 27 106.1 27l.1 0c122.3 0 224.1-99.6 224.1-222 0-59.3-25.2-115-67.1-157zm-157 341.6c-33.2 0-65.7-8.9-94-25.7l-6.7-4-69.8 18.3 18.6-68.1-4.4-7c-18.5-29.4-28.2-63.3-28.2-98.2 0-101.7 82.8-184.5 184.6-184.5 49.3 0 95.6 19.2 130.4 54.1s56.2 81.2 56.1 130.5c0 101.8-84.9 184.6-186.6 184.6zM325.1 300.5c-5.5-2.8-32.8-16.2-37.9-18-5.1-1.9-8.8-2.8-12.5 2.8s-14.3 18-17.6 21.8c-3.2 3.7-6.5 4.2-12 1.4-32.6-16.3-54-29.1-75.5-66-5.7-9.8 5.7-9.1 16.3-30.3 1.8-3.7 .9-6.9-.5-9.7s-12.5-30.1-17.1-41.2c-4.5-10.8-9.1-9.3-12.5-9.5-3.2-.2-6.9-.2-10.6-.2s-9.7 1.4-14.8 6.9c-5.1 5.6-19.4 19-19.4 46.3s19.9 53.7 22.6 57.4c2.8 3.7 39.1 59.7 94.8 83.8 35.2 15.2 49 16.5 66.6 13.9 10.7-1.6 32.8-13.4 37.4-26.4s4.6-24.1 3.2-26.4c-1.3-2.5-5-3.9-10.5-6.6z"></path></svg>
+            <span>WhatsApp</span>
+          </button>
+        </div>
+      </div>
+    `;
+  }).join("");
+
+  // Eventos de clique
+  container.querySelectorAll(".btn-edit-tech-user").forEach(btn => {
+    btn.addEventListener("click", () => {
+      openTechUserModal(btn.dataset.id);
+    });
+  });
+
+  container.querySelectorAll(".btn-tech-user-wa").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const techName = btn.dataset.name;
+      const techObj = adminConfig.tecnicos?.find(t => t.nome === techName);
+      if (techObj) {
+        sendTechStatementViaWhatsApp(techObj);
+      } else {
+        showToast("Técnico não possui dados de faturamento no período.");
+      }
+    });
+  });
+}
+
+function openTechUserModal(userId = null) {
+  const modal = document.getElementById("modal-tech-user-editor");
+  if (!modal) return;
+
+  const idInput = document.getElementById("tech-user-id");
+  const nomeInput = document.getElementById("tech-user-nome");
+  const cargoInput = document.getElementById("tech-user-cargo");
+  const usernameInput = document.getElementById("tech-user-username");
+  const senhaInput = document.getElementById("tech-user-senha");
+  const comissaoInput = document.getElementById("tech-user-comissao");
+  const telInput = document.getElementById("tech-user-tel");
+  const pixInput = document.getElementById("tech-user-pix");
+  const avatarInput = document.getElementById("tech-user-avatar");
+  const statusInput = document.getElementById("tech-user-status");
+  const titleEl = document.getElementById("modal-tech-title");
+
+  if (userId) {
+    const user = systemUsers.find(u => u.id === userId);
+    if (!user) return;
+
+    if (idInput) idInput.value = user.id;
+    if (titleEl) titleEl.textContent = `Editar Técnico: ${user.nome.split(" - ")[0]}`;
+    if (nomeInput) nomeInput.value = user.nome.split(" - ")[0];
+    if (cargoInput) cargoInput.value = user.cargo || (user.nome.split(" - ")[1] || "Técnico em Climatização");
+    if (usernameInput) {
+      usernameInput.value = user.username;
+      usernameInput.disabled = false;
+    }
+    if (senhaInput) senhaInput.value = user.senha;
+    if (comissaoInput) comissaoInput.value = user.comissao || 40;
+    if (telInput) telInput.value = user.tel || "";
+    if (pixInput) pixInput.value = user.chavePix || "";
+    if (avatarInput) avatarInput.value = user.avatar || "👨‍🔧";
+    if (statusInput) statusInput.value = user.ativo === false ? "false" : "true";
+  } else {
+    if (idInput) idInput.value = "";
+    if (titleEl) titleEl.textContent = "Cadastrar Novo Técnico & Acesso";
+    if (nomeInput) nomeInput.value = "";
+    if (cargoInput) cargoInput.value = "Técnico em Climatização";
+    if (usernameInput) {
+      usernameInput.value = "";
+      usernameInput.disabled = false;
+    }
+    if (senhaInput) senhaInput.value = "123456";
+    if (comissaoInput) comissaoInput.value = 40;
+    if (telInput) telInput.value = "(22) ";
+    if (pixInput) pixInput.value = "";
+    if (avatarInput) avatarInput.value = "❄️";
+    if (statusInput) statusInput.value = "true";
+  }
+
+  modal.style.display = "flex";
+}
+
+function setupTechUserModalEvents() {
+  const modal = document.getElementById("modal-tech-user-editor");
+  const btnClose = document.getElementById("btn-close-tech-editor");
+  const btnCancel = document.getElementById("btn-cancel-tech-editor");
+  const btnSave = document.getElementById("btn-save-tech-user");
+  const btnAdd = document.getElementById("btn-admin-add-tech-user");
+  const btnGenPass = document.getElementById("btn-gen-tech-pass");
+
+  const closeModal = () => {
+    if (modal) modal.style.display = "none";
+  };
+
+  btnClose?.addEventListener("click", closeModal);
+  btnCancel?.addEventListener("click", closeModal);
+  modal?.addEventListener("click", (e) => {
+    if (e.target === modal) closeModal();
+  });
+
+  btnAdd?.addEventListener("click", () => {
+    openTechUserModal(null);
+  });
+
+  btnGenPass?.addEventListener("click", () => {
+    const senhaInput = document.getElementById("tech-user-senha");
+    if (senhaInput) {
+      const chars = "abcdefghjkmnpqrstuvwxyz23456789";
+      let rand = "";
+      for (let i = 0; i < 6; i++) {
+        rand += chars.charAt(Math.floor(Math.random() * chars.length));
+      }
+      senhaInput.value = `tec_${rand}`;
+    }
+  });
+
+  btnSave?.addEventListener("click", () => {
+    const idInput = document.getElementById("tech-user-id");
+    const nomeInput = document.getElementById("tech-user-nome");
+    const cargoInput = document.getElementById("tech-user-cargo");
+    const usernameInput = document.getElementById("tech-user-username");
+    const senhaInput = document.getElementById("tech-user-senha");
+    const comissaoInput = document.getElementById("tech-user-comissao");
+    const telInput = document.getElementById("tech-user-tel");
+    const pixInput = document.getElementById("tech-user-pix");
+    const avatarInput = document.getElementById("tech-user-avatar");
+    const statusInput = document.getElementById("tech-user-status");
+
+    const nome = nomeInput?.value.trim();
+    const cargo = cargoInput?.value.trim() || "Técnico Especialista";
+    const username = (usernameInput?.value || "").trim().toLowerCase().replace(/\s+/g, "");
+    const senha = senhaInput?.value.trim();
+    const comissao = Number(comissaoInput?.value) || 40;
+    const tel = telInput?.value.trim();
+    const pix = pixInput?.value.trim();
+    const avatar = avatarInput?.value || "👨‍🔧";
+    const ativo = statusInput?.value === "true";
+
+    if (!nome || !username || !senha) {
+      showToast("Preencha Nome, Usuário e Senha de acesso.");
+      return;
+    }
+
+    const editId = idInput?.value;
+
+    // Checa duplicação de username
+    const duplicate = systemUsers.find(u => (u.username || "").toLowerCase() === username && u.id !== editId);
+    if (duplicate) {
+      showToast("⚠️ Já existe outro usuário com este login. Escolha outro.");
+      return;
+    }
+
+    const nomeCompleto = `${nome} - ${cargo}`;
+
+    if (editId) {
+      // Editando
+      const user = systemUsers.find(u => u.id === editId);
+      if (user) {
+        const oldName = user.nome;
+        user.nome = nomeCompleto;
+        user.cargo = cargo;
+        user.username = username;
+        user.senha = senha;
+        user.comissao = comissao;
+        user.tel = tel;
+        user.chavePix = pix;
+        user.avatar = avatar;
+        user.ativo = ativo;
+
+        // Atualiza ordens de serviço caso o nome tenha mudado
+        if (oldName !== nomeCompleto) {
+          workOrders.forEach(o => {
+            if (o.tecnico === oldName) o.tecnico = nomeCompleto;
+          });
+          saveData();
+        }
+      }
+    } else {
+      // Novo cadastro
+      const newId = `usr-${Date.now()}`;
+      systemUsers.push({
+        id: newId,
+        username,
+        senha,
+        nome: nomeCompleto,
+        role: "tecnico",
+        cargo,
+        tel,
+        chavePix: pix,
+        comissao,
+        avatar,
+        ativo,
+        dataCriacao: new Date().toISOString()
+      });
+    }
+
+    saveUsers();
+    syncTechsWithAdminConfig();
+    closeModal();
+
+    populateTechnicianDropdowns();
+    renderAdminTechUsersGrid();
+    renderDashboard();
+    showToast(`✅ Técnico ${nome} salvo com sucesso!`);
+  });
 }
 
 function renderCategoryBars() {
