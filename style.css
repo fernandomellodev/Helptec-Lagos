@@ -2537,15 +2537,23 @@ textarea.form-control {
     font-size: 16px !important;
   }
 
-  /* Modais no Mobile / iOS: tela cheia, rolagem nativa, sem sobreposição */
+  /* Garante que qualquer modal fechado (display: none) JAMAIS seja forçado a aparecer no mobile */
+  .quote-modal-overlay[style*="display: none"],
+  .report-modal-overlay[style*="display: none"],
+  .login-screen-overlay[style*="display: none"] {
+    display: none !important;
+  }
+
+  /* Modais no Mobile / iOS quando abertos: tela cheia, rolagem nativa, sem sobreposição */
   .quote-modal-overlay,
   .report-modal-overlay {
     padding: 0 !important;
     background-color: var(--color-bg) !important;
-    display: block !important;
     overflow-y: auto !important;
     -webkit-overflow-scrolling: touch !important;
     z-index: 1050 !important;
+    align-items: stretch !important;
+    justify-content: flex-start !important;
   }
 
   .quote-modal-window {
@@ -3019,6 +3027,8 @@ textarea.form-control {
   justify-content: center;
   padding: 20px;
   backdrop-filter: blur(8px);
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
 .login-card {
