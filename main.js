@@ -3907,7 +3907,11 @@ function openQuoteEditor(quoteToEdit = null) {
   recalculateQuoteFinancials();
 
   modal.style.display = "flex";
-  document.getElementById("quote-client-name").focus();
+  modal.scrollTop = 0;
+  // Foca no campo apenas em desktop para não abrir o teclado do celular/iOS imediatamente
+  if (window.innerWidth > 768) {
+    document.getElementById("quote-client-name")?.focus();
+  }
 }
 
 function closeQuoteEditor() {

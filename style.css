@@ -2103,10 +2103,12 @@ textarea.form-control {
   backdrop-filter: blur(4px);
   z-index: 1050;
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 16px 10px 40px;
+  justify-content: flex-start;
+  padding: 24px 12px 40px;
 }
 
 .quote-modal-window {
@@ -2119,6 +2121,9 @@ textarea.form-control {
   overflow: hidden;
   display: flex;
   flex-direction: column;
+  margin: auto 0;
+  max-height: 90vh;
+  max-height: 90dvh;
 }
 
 .quote-modal-header {
@@ -2129,6 +2134,7 @@ textarea.form-control {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
+  flex-shrink: 0;
 }
 
 .quote-modal-title-group {
@@ -2183,8 +2189,10 @@ textarea.form-control {
   flex-direction: column;
   gap: 20px;
   background-color: var(--color-bg);
-  max-height: calc(85vh - 140px);
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  flex: 1 1 auto;
+  min-height: 180px;
 }
 
 .quick-form-card {
@@ -2524,32 +2532,119 @@ textarea.form-control {
 }
 
 @media (max-width: 768px) {
-  .quick-grid.col-3 {
-    grid-template-columns: 1fr;
+  /* Evita auto-zoom do Safari no iOS ao focar campos */
+  input, select, textarea, .form-control {
+    font-size: 16px !important;
   }
-  .quote-presets-grid {
-    grid-template-columns: 1fr 1fr;
+
+  /* Modais no Mobile / iOS: tela cheia, rolagem nativa, sem sobreposição */
+  .quote-modal-overlay,
+  .report-modal-overlay {
+    padding: 0 !important;
+    background-color: var(--color-bg) !important;
+    display: block !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+    z-index: 1050 !important;
   }
+
+  .quote-modal-window {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-height: 100% !important;
+    min-height: 100dvh !important;
+    max-height: none !important;
+    border-radius: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
+    margin: 0 !important;
+    overflow: visible !important;
+    display: flex !important;
+    flex-direction: column !important;
+    background-color: var(--color-bg) !important;
+  }
+
   .quote-modal-header {
-    padding: 12px 16px;
+    position: sticky !important;
+    top: 0 !important;
+    z-index: 40 !important;
+    padding: 12px 14px !important;
+    padding-top: max(12px, env(safe-area-inset-top)) !important;
+    background-color: var(--color-green) !important;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15) !important;
+    flex-shrink: 0 !important;
   }
+
+  .quote-modal-header h2 {
+    font-size: 16px !important;
+  }
+
+  .quote-modal-header p {
+    font-size: 11px !important;
+  }
+
   .quote-modal-body {
-    padding: 14px 14px;
+    padding: 14px 12px 24px !important;
+    max-height: none !important; /* NUNCA achatar o conteúdo do formulário */
+    overflow: visible !important;
+    flex: 1 0 auto !important;
+    min-height: auto !important;
+    gap: 16px !important;
   }
+
   .quote-modal-footer {
-    padding: 12px 14px;
-    flex-direction: column;
-    align-items: stretch;
+    padding: 14px 14px 24px !important;
+    padding-bottom: max(20px, env(safe-area-inset-bottom)) !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 12px !important;
+    background-color: var(--color-surface) !important;
+    border-top: 1px solid var(--color-line-dark) !important;
+    box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.08) !important;
+    position: relative !important; /* Permite fluir naturalmente ao fim do formulário sem encobrir campos */
+    flex-shrink: 0 !important;
   }
+
   .quote-totals-summary {
-    justify-content: space-between;
+    justify-content: space-between !important;
+    width: 100% !important;
   }
+
   .quote-actions-btns {
-    width: 100%;
+    width: 100% !important;
+    display: flex !important;
+    gap: 8px !important;
   }
+
   .quote-actions-btns button {
-    flex: 1;
-    justify-content: center;
+    flex: 1 !important;
+    justify-content: center !important;
+    padding: 12px 10px !important;
+  }
+
+  .quick-grid.col-3 {
+    grid-template-columns: 1fr !important;
+  }
+
+  .quote-presets-grid {
+    grid-template-columns: 1fr 1fr !important;
+    gap: 8px !important;
+  }
+
+  .preset-card-btn {
+    padding: 8px 10px !important;
+  }
+
+  .preset-icon {
+    font-size: 18px !important;
+  }
+
+  .preset-info strong {
+    font-size: 12px !important;
+  }
+
+  .preset-info span {
+    font-size: 11px !important;
   }
 }
 
