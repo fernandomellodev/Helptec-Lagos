@@ -1499,6 +1499,9 @@ function setupFormEvents() {
   if (phoneInput) {
     phoneInput.addEventListener("input", (e) => {
       let v = e.target.value.replace(/\D/g, "");
+      if (v.startsWith("55") && (v.length === 12 || v.length === 13)) {
+        v = v.slice(2);
+      }
       if (v.length > 11) v = v.slice(0, 11);
       if (v.length > 6) {
         e.target.value = `(${v.slice(0, 2)}) ${v.slice(2, 7)}-${v.slice(7)}`;
@@ -2392,7 +2395,7 @@ function openReportModal(os) {
 }
 
 function sendOrderViaWhatsApp(os) {
-  const cleanPhone = (os.cliente?.telefone || "").replace(/\D/g, "");
+  const targetPhone = formatWhatsAppPhone(os.cliente?.telefone);
   const servicosTexto = (os.servicos || []).map(s => `  • ${s.nome} (Qtd: ${s.qtd}) - ${formatCurrency(s.subtotal)}`).join("\n");
   const materiaisTexto = (os.materiais && os.materiais.length > 0)
     ? "\n📦 *Materiais aplicados:*\n" + os.materiais.map(m => `  • ${m.nome} (Qtd: ${m.qtd}) - ${formatCurrency(m.subtotal)}`).join("\n")
@@ -2426,8 +2429,8 @@ Agradecemos a confiança! Em caso de dúvidas, estamos à disposição:
 Instagram: @helpteclagos`;
 
   const encoded = encodeURIComponent(mensagem);
-  const waUrl = cleanPhone
-    ? `https://wa.me/55${cleanPhone}?text=${encoded}`
+  const waUrl = targetPhone
+    ? `https://wa.me/${targetPhone}?text=${encoded}`
     : `https://wa.me/?text=${encoded}`;
 
   window.open(waUrl, "_blank");
@@ -2866,7 +2869,7 @@ window.updateTechCommissionPct = function(techName, newPct) {
 };
 
 function sendTechStatementViaWhatsApp(tech) {
-  const cleanPhone = (tech.tel || tech.chavePix || "").replace(/\D/g, "");
+  const targetPhone = formatWhatsAppPhone(tech.tel || tech.chavePix);
   const bounds = getPeriodDateBounds(currentAdminPeriod);
 
   const ordersList = (tech.orders || []).map(o => {
@@ -2892,8 +2895,8 @@ Muito obrigado pelo compromisso e qualidade técnica na Helptec Lagos!
 Em caso de dúvidas na conferência, estamos à disposição.`;
 
   const encoded = encodeURIComponent(mensagem);
-  const waUrl = cleanPhone
-    ? `https://wa.me/55${cleanPhone}?text=${encoded}`
+  const waUrl = targetPhone
+    ? `https://wa.me/${targetPhone}?text=${encoded}`
     : `https://wa.me/?text=${encoded}`;
 
   window.open(waUrl, "_blank");
@@ -3139,6 +3142,24 @@ function setupTechUserModalEvents() {
       senhaInput.value = `tec_${rand}`;
     }
   });
+
+  const techTelInput = document.getElementById("tech-user-tel");
+  if (techTelInput) {
+    techTelInput.addEventListener("input", (e) => {
+      let v = e.target.value.replace(/\D/g, "");
+      if (v.startsWith("55") && (v.length === 12 || v.length === 13)) {
+        v = v.slice(2);
+      }
+      if (v.length > 11) v = v.slice(0, 11);
+      if (v.length > 6) {
+        e.target.value = `(${v.slice(0, 2)}) ${v.slice(2, 7)}-${v.slice(7)}`;
+      } else if (v.length > 2) {
+        e.target.value = `(${v.slice(0, 2)}) ${v.slice(2)}`;
+      } else if (v.length > 0) {
+        e.target.value = `(${v}`;
+      }
+    });
+  }
 
   btnSave?.addEventListener("click", () => {
     const idInput = document.getElementById("tech-user-id");
@@ -3411,6 +3432,38 @@ function setupSettingsAndBackup() {
 // =============================================================================
 // 12. UTILITÁRIOS E HELPERS
 // =============================================================================
+function formatWhatsAppPhone(phone) {
+  if (!phone) return "";
+  let clean = String(phone).replace(/\D/g, "");
+  if (!clean) return "";
+
+  // Remove zeros à esquerda (ex: 022998202012 -> 22998202012)
+  clean = clean.replace(/^0+/, "");
+
+  // Se já veio com 55 duplicado (ex: 555522998202012 com 14+ dígitos)
+  if (clean.startsWith("5555") && clean.length >= 14) {
+    clean = clean.substring(2);
+  }
+
+  // Se já tem o DDI 55 no início e tem 12 ou 13 dígitos (55 + DDD de 2 dígitos + 8 ou 9 dígitos)
+  if (clean.startsWith("55") && (clean.length === 12 || clean.length === 13)) {
+    return clean;
+  }
+
+  // Se tem 10 ou 11 dígitos (DDD de 2 dígitos + 8 ou 9 dígitos), adiciona o DDI 55
+  if (clean.length === 10 || clean.length === 11) {
+    return `55${clean}`;
+  }
+
+  // Se o usuário digitou apenas o número local sem DDD (8 ou 9 dígitos), adiciona DDI 55 e DDD 22 (Lagos/RJ)
+  if (clean.length === 8 || clean.length === 9) {
+    return `5522${clean}`;
+  }
+
+  // Fallback: se já começa com 55, mantém; caso contrário, adiciona 55
+  return clean.startsWith("55") ? clean : `55${clean}`;
+}
+
 function formatCurrency(val) {
   const num = Number(val) || 0;
   return num.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -3633,6 +3686,25 @@ function setupQuotesModule() {
 
   // 8. Eventos de recálculo (desconto, etc)
   document.getElementById("quote-discount")?.addEventListener("input", recalculateQuoteFinancials);
+
+  // Máscara de WhatsApp do cliente no orçamento
+  const quotePhoneInput = document.getElementById("quote-client-phone");
+  if (quotePhoneInput) {
+    quotePhoneInput.addEventListener("input", (e) => {
+      let v = e.target.value.replace(/\D/g, "");
+      if (v.startsWith("55") && (v.length === 12 || v.length === 13)) {
+        v = v.slice(2);
+      }
+      if (v.length > 11) v = v.slice(0, 11);
+      if (v.length > 6) {
+        e.target.value = `(${v.slice(0, 2)}) ${v.slice(2, 7)}-${v.slice(7)}`;
+      } else if (v.length > 2) {
+        e.target.value = `(${v.slice(0, 2)}) ${v.slice(2)}`;
+      } else if (v.length > 0) {
+        e.target.value = `(${v}`;
+      }
+    });
+  }
 
   // 9. Modal de Relatório / Proposta Comercial Oficial (A4)
   const modalReport = document.getElementById("modal-quote-report");
@@ -4123,7 +4195,7 @@ function saveQuote(shouldSendWhatsApp = false) {
 }
 
 function sendQuoteViaWhatsApp(quote) {
-  const cleanPhone = (quote.cliente?.telefone || "").replace(/\D/g, "");
+  const targetPhone = formatWhatsAppPhone(quote.cliente?.telefone);
 
   const servicosTexto = (quote.servicos || []).map(s => `  ⚡ *${s.nome}* (Qtd: ${s.qtd})\n     ${formatCurrency(s.subtotal)}${s.descricao ? ` - _${s.descricao}_` : ""}`).join("\n");
 
@@ -4160,8 +4232,8 @@ ${quote.obsComercial ? `\n📝 *Obs:* ${quote.obsComercial}\n` : ""}
 Saquarema / Região dos Lagos - RJ`;
 
   const encoded = encodeURIComponent(mensagem);
-  const waUrl = cleanPhone
-    ? `https://wa.me/55${cleanPhone}?text=${encoded}`
+  const waUrl = targetPhone
+    ? `https://wa.me/${targetPhone}?text=${encoded}`
     : `https://wa.me/?text=${encoded}`;
 
   window.open(waUrl, "_blank");
