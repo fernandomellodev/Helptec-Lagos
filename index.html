@@ -819,12 +819,45 @@
                     <label for="field-forma-pagamento">Forma de Pagamento</label>
                     <select id="field-forma-pagamento" class="form-control">
                       <option value="Pix (Chave WhatsApp Helptec)">Pix (Chave WhatsApp / CNPJ)</option>
-                      <option value="Cartão de Crédito">Cartão de Crédito</option>
+                      <option value="Cartão de Crédito à Vista">Cartão de Crédito à Vista</option>
+                      <option value="Cartão de Crédito Parcelado (com juros)">Cartão de Crédito Parcelado (com juros da maquininha)</option>
+                      <option value="Cartão de Crédito em até 12x (sem juros)">Cartão de Crédito em até 12x (sem juros)</option>
                       <option value="Cartão de Débito">Cartão de Débito</option>
                       <option value="Dinheiro à Vista">Dinheiro à Vista</option>
                       <option value="Faturado / Boleto 15 dias">Faturado / Boleto Bancário</option>
                       <option value="Entrada 50% + Saldo na Conclusão">50% Entrada + 50% na Entrega</option>
                     </select>
+                  </div>
+
+                  <!-- Simulador de Parcelamento com Juros (O.S.) -->
+                  <div id="box-os-parcelamento" class="installment-box" style="display: none;">
+                    <div class="installment-header">
+                      <span>💳 Simulação de Parcelamento (com juros)</span>
+                    </div>
+                    <div class="installment-fields">
+                      <div class="form-group">
+                        <label for="field-os-parcelas">Nº de Parcelas:</label>
+                        <select id="field-os-parcelas" class="form-control">
+                          <option value="2">2x</option>
+                          <option value="3">3x</option>
+                          <option value="4">4x</option>
+                          <option value="5">5x</option>
+                          <option value="6">6x</option>
+                          <option value="7">7x</option>
+                          <option value="8">8x</option>
+                          <option value="9">9x</option>
+                          <option value="10">10x</option>
+                          <option value="12" selected>12x</option>
+                        </select>
+                      </div>
+                      <div class="form-group">
+                        <label for="field-os-taxa-juros">Taxa da Maquininha (%):</label>
+                        <input type="number" id="field-os-taxa-juros" class="form-control" value="2.99" min="0" step="0.1" placeholder="% taxa total ou a.m.">
+                      </div>
+                    </div>
+                    <div class="installment-result" id="display-os-parcelamento-resumo">
+                      <span>💡 Parcela estimada: <strong>12x de R$ 0,00</strong> (Total c/ juros: R$ 0,00)</span>
+                    </div>
                   </div>
 
                   <div class="form-group">
@@ -1177,6 +1210,34 @@
                   <span class="info-label">Instagram:</span>
                   <span class="info-val">@helpteclagos</span>
                 </div>
+              </div>
+            </div>
+
+            <!-- Sincronização entre Dispositivos (Celular ⇄ PC) -->
+            <div class="settings-card">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                <h3 style="margin: 0;">Sincronização Celular ⇄ Computador</h3>
+                <span id="cloud-sync-chip" class="cloud-status-chip status-local">
+                  <span class="status-dot"></span> <span id="cloud-sync-chip-text">Modo Local</span>
+                </span>
+              </div>
+              <p>Transfira dados entre seu celular e seu computador instantaneamente ou ative a sincronização automática em nuvem.</p>
+
+              <div class="sync-actions-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-top: 15px;">
+                <button type="button" id="btn-copy-sync-code" class="btn btn-primary">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path><rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect></svg>
+                  <span>1. Copiar Código (OS + Orçamentos)</span>
+                </button>
+
+                <button type="button" id="btn-open-paste-sync" class="btn btn-whatsapp">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
+                  <span>2. Colar no Outro Aparelho</span>
+                </button>
+
+                <button type="button" id="btn-open-cloud-config" class="btn btn-outline">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"></path></svg>
+                  <span>Configurar Nuvem (Firebase)</span>
+                </button>
               </div>
             </div>
 
@@ -1675,10 +1736,45 @@
               <select id="quote-payment-terms" class="form-control">
                 <option value="Pix à vista com desconto ou Cartão até 12x" selected>Pix à vista / Cartão até 12x</option>
                 <option value="Pix (Chave WhatsApp Helptec)">Pix (Chave WhatsApp / CNPJ)</option>
-                <option value="Cartão de Crédito parcelado">Cartão de Crédito em até 12x</option>
+                <option value="Cartão de Crédito Parcelado (com juros)">Cartão de Crédito Parcelado (com juros da maquininha)</option>
+                <option value="Cartão de Crédito até 12x (com juros)">Cartão de Crédito até 12x (com juros)</option>
+                <option value="Cartão de Crédito em até 12x (sem juros)">Cartão de Crédito em até 12x (sem juros)</option>
+                <option value="Cartão de Crédito à Vista">Cartão de Crédito à Vista</option>
                 <option value="50% na aprovação + 50% na conclusão">50% Entrada + 50% na Conclusão</option>
                 <option value="Dinheiro à vista">Dinheiro à vista</option>
+                <option value="Faturado / Boleto Bancário">Faturado / Boleto Bancário</option>
               </select>
+            </div>
+
+            <!-- Simulador de Parcelamento com Juros (Orçamento) -->
+            <div id="box-quote-parcelamento" class="installment-box" style="display: none;">
+              <div class="installment-header">
+                <span>💳 Simulação de Parcelamento p/ Proposta</span>
+              </div>
+              <div class="installment-fields">
+                <div class="form-group">
+                  <label for="quote-parcelas-count">Nº de Parcelas:</label>
+                  <select id="quote-parcelas-count" class="form-control">
+                    <option value="2">2x</option>
+                    <option value="3">3x</option>
+                    <option value="4">4x</option>
+                    <option value="5">5x</option>
+                    <option value="6">6x</option>
+                    <option value="7">7x</option>
+                    <option value="8">8x</option>
+                    <option value="9">9x</option>
+                    <option value="10">10x</option>
+                    <option value="12" selected>12x</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="quote-taxa-juros">Taxa da Maquininha (%):</label>
+                  <input type="number" id="quote-taxa-juros" class="form-control" value="2.99" min="0" step="0.1" placeholder="% taxa total ou a.m.">
+                </div>
+              </div>
+              <div class="installment-result" id="display-quote-parcelamento-resumo">
+                <span>💡 Proposta ao cliente: <strong>12x de R$ 0,00</strong> (Total c/ juros: R$ 0,00)</span>
+              </div>
             </div>
 
             <div class="form-group">
@@ -2264,6 +2360,60 @@
           <span>Salvar Técnico & Acesso</span>
         </button>
       </footer>
+    </div>
+  </div>
+
+  <!-- Modal: Colar Código de Sincronização -->
+  <div id="modal-paste-sync" class="modal-overlay" style="display: none;">
+    <div class="modal-container" style="max-width: 520px;">
+      <div class="modal-header">
+        <h3>📲 Sincronizar Aparelhos via Código</h3>
+        <button type="button" id="btn-close-paste-sync" class="btn-close-modal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p style="font-size: 13px; color: #64748b; margin-bottom: 12px;">
+          Cole abaixo o código gerado no seu celular ou computador. Todas as Ordens de Serviço e Orçamentos serão mesclados com segurança sem apagar o que já existe.
+        </p>
+        <div class="form-group">
+          <label for="input-sync-code">Código de Sincronização:</label>
+          <textarea id="input-sync-code" class="form-control" rows="6" placeholder="Cole o código aqui..."></textarea>
+        </div>
+      </div>
+      <div class="modal-footer" style="display: flex; justify-content: flex-end; gap: 10px; padding: 14px 20px; border-top: 1px solid #e2e8f0;">
+        <button type="button" id="btn-cancel-paste-sync" class="btn btn-outline">Cancelar</button>
+        <button type="button" id="btn-confirm-paste-sync" class="btn btn-primary">
+          <span>Sincronizar e Mesclar Dados</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Configuração da Nuvem (Firebase) -->
+  <div id="modal-cloud-config" class="modal-overlay" style="display: none;">
+    <div class="modal-container" style="max-width: 560px;">
+      <div class="modal-header">
+        <h3>☁️ Conectar Sincronização em Nuvem (Firebase)</h3>
+        <button type="button" id="btn-close-cloud-config" class="btn-close-modal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p style="font-size: 13px; color: #64748b; margin-bottom: 12px;">
+          Com o <strong>Google Firebase Firestore</strong> (plano gratuito), qualquer orçamento ou O.S. criado no celular aparece <strong>automaticamente no computador em tempo real</strong>, sem precisar enviar código.
+        </p>
+        <div class="form-group">
+          <label for="input-firebase-config">Configuração Firebase (JSON ou Objeto):</label>
+          <textarea id="input-firebase-config" class="form-control" rows="7" placeholder='{"apiKey": "...", "projectId": "...", ...}'></textarea>
+        </div>
+        <small style="color: #64748b; font-size: 11px;">
+          Basta criar um projeto gratuito no Firebase Console, habilitar o Cloud Firestore e colar a chave web aqui.
+        </small>
+      </div>
+      <div class="modal-footer" style="display: flex; justify-content: space-between; align-items: center; padding: 14px 20px; border-top: 1px solid #e2e8f0;">
+        <button type="button" id="btn-disconnect-cloud" class="btn btn-outline btn-sm" style="color: #ef4444;">Desconectar Nuvem</button>
+        <div style="display: flex; gap: 10px;">
+          <button type="button" id="btn-cancel-cloud-config" class="btn btn-outline">Fechar</button>
+          <button type="button" id="btn-save-cloud-config" class="btn btn-primary">Salvar & Conectar</button>
+        </div>
+      </div>
     </div>
   </div>
 

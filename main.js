@@ -789,22 +789,28 @@ function syncTechsWithAdminConfig() {
   }
 }
 
-function saveData() {
+function saveData(shouldPushToCloud = true) {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(workOrders));
     updateCounters();
     populateClientsDatalist();
+    if (shouldPushToCloud && typeof pushToCloud === "function") {
+      pushToCloud();
+    }
   } catch (e) {
     console.error("Erro ao salvar no localStorage:", e);
     showToast("Aviso: Limite de armazenamento atingido. Remova fotos pesadas.");
   }
 }
 
-function saveQuotesData() {
+function saveQuotesData(shouldPushToCloud = true) {
   try {
     localStorage.setItem(STORAGE_KEY_QUOTES, JSON.stringify(quotes));
     updateCounters();
     populateClientsDatalist();
+    if (shouldPushToCloud && typeof pushToCloud === "function") {
+      pushToCloud();
+    }
   } catch (e) {
     console.error("Erro ao salvar orçamentos no localStorage:", e);
     showToast("Erro ao salvar orçamento localmente.");
@@ -1512,6 +1518,12 @@ function setupFormEvents() {
       }
     });
   }
+
+  // Eventos de Parcelamento com Juros da O.S.
+  const osPaySelect = document.getElementById("field-forma-pagamento");
+  osPaySelect?.addEventListener("change", () => recalculateFinancials());
+  document.getElementById("field-os-parcelas")?.addEventListener("change", () => recalculateFinancials());
+  document.getElementById("field-os-taxa-juros")?.addEventListener("input", () => recalculateFinancials());
 }
 
 function resetForm() {
@@ -1532,6 +1544,8 @@ function resetForm() {
   document.getElementById("field-geo-accuracy").value = "";
 
   recalculateFinancials();
+  const osBox = document.getElementById("box-os-parcelamento");
+  if (osBox) osBox.style.display = "none";
 }
 
 function populateFormWithOrder(os) {
@@ -1580,6 +1594,14 @@ function populateFormWithOrder(os) {
   document.getElementById("field-forma-pagamento").value = os.financeiro?.formaPagamento || "Pix (Chave WhatsApp Helptec)";
   document.getElementById("field-status-pagamento").value = os.financeiro?.statusPagamento || "Pago";
   document.getElementById("field-desconto").value = os.financeiro?.desconto || "0";
+
+  // Parcelamento
+  if (os.financeiro?.parcelamento) {
+    const pCountInput = document.getElementById("field-os-parcelas");
+    const pTaxaInput = document.getElementById("field-os-taxa-juros");
+    if (pCountInput) pCountInput.value = os.financeiro.parcelamento.installments || 12;
+    if (pTaxaInput) pTaxaInput.value = os.financeiro.parcelamento.ratePercent || 2.99;
+  }
 
   // Assinatura
   if (os.assinatura?.dataUrl) {
@@ -1802,6 +1824,28 @@ function recalculateFinancials() {
   if (dMat) dMat.textContent = formatCurrency(totalMat);
   if (dDesc) dDesc.textContent = `- ${formatCurrency(desconto)}`;
   if (dGrand) dGrand.textContent = formatCurrency(totalGeral);
+
+  updateOSInstallmentPreview(totalGeral);
+}
+
+function updateOSInstallmentPreview(total) {
+  const paySelect = document.getElementById("field-forma-pagamento");
+  const box = document.getElementById("box-os-parcelamento");
+  if (!paySelect || !box) return;
+
+  const isInstallment = paySelect.value.includes("com juros") || paySelect.value.includes("Parcelado");
+  box.style.display = isInstallment ? "block" : "none";
+
+  if (!isInstallment) return;
+
+  const parcelas = document.getElementById("field-os-parcelas")?.value || 12;
+  const taxa = document.getElementById("field-os-taxa-juros")?.value || 2.99;
+  const sim = calculateInstallments(total, parcelas, taxa);
+
+  const resumoEl = document.getElementById("display-os-parcelamento-resumo");
+  if (resumoEl) {
+    resumoEl.innerHTML = `<span>💡 Parcela estimada: <strong>${sim.installments}x de ${formatCurrency(sim.perInstallment)}</strong> (Total c/ juros: ${formatCurrency(sim.totalWithInterest)})</span>`;
+  }
 }
 
 // Fotos
@@ -1928,6 +1972,14 @@ function handleSaveOrder(openReportImmediately = false) {
   const desconto = Math.max(0, parseFloat(document.getElementById("field-desconto")?.value) || 0);
   const totalGeral = Math.max(0, totalServ + totalMat - desconto);
 
+  const osPayVal = document.getElementById("field-forma-pagamento")?.value || "Pix";
+  let osParcelamento = null;
+  if (osPayVal.includes("com juros") || osPayVal.includes("Parcelado")) {
+    const pCount = document.getElementById("field-os-parcelas")?.value || 12;
+    const pTaxa = document.getElementById("field-os-taxa-juros")?.value || 2.99;
+    osParcelamento = calculateInstallments(totalGeral, pCount, pTaxa);
+  }
+
   const newOrder = {
     id: osId,
     numero: osNumber,
@@ -1963,8 +2015,9 @@ function handleSaveOrder(openReportImmediately = false) {
       totalMateriais: totalMat,
       desconto: desconto,
       valorTotal: totalGeral,
-      formaPagamento: document.getElementById("field-forma-pagamento")?.value || "Pix",
-      statusPagamento: document.getElementById("field-status-pagamento")?.value || "Pago"
+      formaPagamento: osPayVal,
+      statusPagamento: document.getElementById("field-status-pagamento")?.value || "Pago",
+      parcelamento: osParcelamento
     },
     assinatura: {
       dataUrl: hasSignature ? getSignatureDataUrl() : (activeOrder?.assinatura?.dataUrl || ""),
@@ -2375,7 +2428,8 @@ function openReportModal(os) {
   }
 
   document.getElementById("doc-grand-total").textContent = formatCurrency(fin.valorTotal || 0);
-  document.getElementById("doc-payment-info").textContent = `Forma de Pagamento: ${fin.formaPagamento || "Pix"} (${fin.statusPagamento || "Pago"})`;
+  const docParcelaOS = fin.parcelamento ? ` (${fin.parcelamento.installments}x de ${formatCurrency(fin.parcelamento.perInstallment)})` : "";
+  document.getElementById("doc-payment-info").textContent = `Forma de Pagamento: ${fin.formaPagamento || "Pix"}${docParcelaOS} (${fin.statusPagamento || "Pago"})`;
 
   // Assinaturas
   document.getElementById("doc-sig-technician").textContent = os.tecnico || "Carlos Eduardo (Helptec Lagos)";
@@ -2405,6 +2459,10 @@ function sendOrderViaWhatsApp(os) {
     ? `\n📍 *Localização GPS:* https://www.google.com/maps?q=${os.endereco.lat},${os.endereco.lng}`
     : "";
 
+  const parcelamentoOSTexto = os.financeiro?.parcelamento
+    ? `\n   💳 *Opção Parcelada:* ${os.financeiro.parcelamento.installments}x de ${formatCurrency(os.financeiro.parcelamento.perInstallment)} (Total c/ taxa: ${formatCurrency(os.financeiro.parcelamento.totalWithInterest)})`
+    : "";
+
   const mensagem = `*HELPTEC LAGOS - RELATÓRIO DE ATENDIMENTO TÉCNICO*
 =========================================
 📄 *O.S. Nº:* ${os.numero}
@@ -2419,7 +2477,7 @@ ${servicosTexto || "  • Conforme parecer técnico"}${materiaisTexto}
 💰 *RESUMO FINANCEIRO:*
 • Total dos Serviços: ${formatCurrency(os.financeiro?.totalServicos || 0)}${os.financeiro?.totalMateriais > 0 ? `\n• Total de Peças: ${formatCurrency(os.financeiro.totalMateriais)}` : ""}${os.financeiro?.desconto > 0 ? `\n• Desconto: - ${formatCurrency(os.financeiro.desconto)}` : ""}
 ⭐ *VALOR TOTAL: ${formatCurrency(os.financeiro?.valorTotal || 0)}*
-💳 *Pagamento:* ${os.financeiro?.formaPagamento || "Pix"} (${os.financeiro?.statusPagamento || "Pago"})
+💳 *Pagamento:* ${os.financeiro?.formaPagamento || "Pix"} (${os.financeiro?.statusPagamento || "Pago"})${parcelamentoOSTexto}
 
 🛡️ *GARANTIA:* ${os.garantia || "Garantia de 90 dias sobre a mão de obra."}
 
@@ -3362,19 +3420,31 @@ function renderRecentOSTable() {
 }
 
 // =============================================================================
-// 11. BACKUP & RESTAURAÇÃO
+// 11. BACKUP, RESTAURAÇÃO & SINCRONIZAÇÃO ENTRE DISPOSITIVOS
 // =============================================================================
+let firebaseDbInstance = null;
+let isSyncingFromCloud = false;
+
 function setupSettingsAndBackup() {
-  // Exportar Backup
+  // Exportar Backup Completo (OS + Orçamentos + Usuários)
   document.getElementById("btn-export-backup")?.addEventListener("click", () => {
-    const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(workOrders, null, 2));
+    const fullBackup = {
+      app: "helptec-lagos",
+      versao: 2,
+      exportadoEm: new Date().toISOString(),
+      workOrders,
+      quotes,
+      systemUsers,
+      adminConfig
+    };
+    const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(fullBackup, null, 2));
     const downloadAnchor = document.createElement("a");
     downloadAnchor.setAttribute("href", dataStr);
-    downloadAnchor.setAttribute("download", `backup-helptec-os-${getTodayISODate()}.json`);
+    downloadAnchor.setAttribute("download", `backup-completo-helptec-${getTodayISODate()}.json`);
     document.body.appendChild(downloadAnchor);
     downloadAnchor.click();
     downloadAnchor.remove();
-    showToast("Backup JSON exportado com sucesso!");
+    showToast("Backup completo exportado com sucesso!");
   });
 
   // Importar Backup
@@ -3387,22 +3457,30 @@ function setupSettingsAndBackup() {
     reader.onload = (event) => {
       try {
         const imported = JSON.parse(event.target.result);
+        let importedOrders = [];
+        let importedQuotes = [];
+
         if (Array.isArray(imported)) {
-          if (confirm(`Deseja restaurar ${imported.length} Ordens de Serviço? Isso mesclará com os dados atuais.`)) {
-            // Mescla sem duplicar IDs
-            const existingIds = new Set(workOrders.map(o => o.id));
-            imported.forEach(item => {
-              if (!existingIds.has(item.id)) {
-                workOrders.push(item);
-              }
-            });
-            saveData();
-            renderWorkOrdersList();
-            renderDashboard();
-            showToast("Backup importado com sucesso!");
+          importedOrders = imported;
+        } else if (imported && (imported.workOrders || imported.quotes)) {
+          importedOrders = imported.workOrders || [];
+          importedQuotes = imported.quotes || [];
+          if (imported.systemUsers && Array.isArray(imported.systemUsers)) {
+            systemUsers = imported.systemUsers;
+            saveSystemUsers();
+          }
+          if (imported.adminConfig) {
+            adminConfig = imported.adminConfig;
+            saveAdminConfig();
           }
         } else {
           alert("O arquivo selecionado não contém um formato de backup válido.");
+          return;
+        }
+
+        if (confirm(`Deseja restaurar ${importedOrders.length} Ordens de Serviço e ${importedQuotes.length} Orçamentos? Isso mesclará com os dados atuais sem apagar nada.`)) {
+          mergeAndSaveImportedData(importedOrders, importedQuotes);
+          showToast("Backup importado e mesclado com sucesso!");
         }
       } catch (err) {
         alert("Erro ao ler arquivo de backup: " + err.message);
@@ -3411,6 +3489,75 @@ function setupSettingsAndBackup() {
     reader.readAsText(file);
     e.target.value = "";
   });
+
+  // 1. Sincronização Instantânea via Código (Celular ⇄ PC)
+  const btnCopySync = document.getElementById("btn-copy-sync-code");
+  btnCopySync?.addEventListener("click", () => {
+    const payload = {
+      app: "helptec-sync",
+      time: Date.now(),
+      workOrders,
+      quotes
+    };
+    const code = btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
+    navigator.clipboard.writeText(code).then(() => {
+      alert("✅ Código de sincronização copiado!\n\nAgora abra o sistema no outro aparelho (celular ou computador), vá em Configurações e clique em '2. Colar no Outro Aparelho'.");
+      showToast("Código de sincronização copiado!");
+    }).catch(() => {
+      prompt("Copie o código de sincronização abaixo:", code);
+    });
+  });
+
+  const modalPasteSync = document.getElementById("modal-paste-sync");
+  const btnOpenPasteSync = document.getElementById("btn-open-paste-sync");
+  const btnClosePasteSync = document.getElementById("btn-close-paste-sync");
+  const btnCancelPasteSync = document.getElementById("btn-cancel-paste-sync");
+  const btnConfirmPasteSync = document.getElementById("btn-confirm-paste-sync");
+
+  btnOpenPasteSync?.addEventListener("click", () => {
+    if (modalPasteSync) modalPasteSync.style.display = "flex";
+    document.getElementById("input-sync-code")?.focus();
+  });
+
+  const closePasteModal = () => {
+    if (modalPasteSync) modalPasteSync.style.display = "none";
+  };
+  btnClosePasteSync?.addEventListener("click", closePasteModal);
+  btnCancelPasteSync?.addEventListener("click", closePasteModal);
+
+  btnConfirmPasteSync?.addEventListener("click", () => {
+    const codeVal = document.getElementById("input-sync-code")?.value.trim();
+    if (!codeVal) {
+      alert("Por favor, cole o código de sincronização.");
+      return;
+    }
+    try {
+      let rawJson = "";
+      try {
+        rawJson = decodeURIComponent(escape(atob(codeVal)));
+      } catch {
+        rawJson = codeVal;
+      }
+      const data = JSON.parse(rawJson);
+      const ordersToMerge = data.workOrders || (Array.isArray(data) ? data : []);
+      const quotesToMerge = data.quotes || [];
+
+      if (!ordersToMerge.length && !quotesToMerge.length) {
+        alert("Nenhum dado encontrado no código colado.");
+        return;
+      }
+
+      mergeAndSaveImportedData(ordersToMerge, quotesToMerge);
+      closePasteModal();
+      document.getElementById("input-sync-code").value = "";
+      alert(`✅ Sincronização concluída!\n\n${ordersToMerge.length} Ordens de Serviço e ${quotesToMerge.length} Orçamentos foram sincronizados.`);
+    } catch (err) {
+      alert("Código inválido. Verifique se copiou todo o código do outro aparelho.");
+    }
+  });
+
+  // 2. Sincronização em Nuvem (Firebase Firestore)
+  setupCloudFirebaseEvents();
 
   // Restaurar dados de exemplo
   document.getElementById("btn-reset-demo")?.addEventListener("click", () => {
@@ -3427,6 +3574,156 @@ function setupSettingsAndBackup() {
   document.getElementById("btn-export-all-pdf")?.addEventListener("click", () => {
     window.print();
   });
+}
+
+function mergeAndSaveImportedData(newOrders, newQuotes) {
+  const existingOrderIds = new Set(workOrders.map(o => o.id));
+  newOrders.forEach(item => {
+    if (!existingOrderIds.has(item.id)) workOrders.push(item);
+  });
+  saveData();
+  renderWorkOrdersList();
+
+  const existingQuoteIds = new Set(quotes.map(q => q.id));
+  newQuotes.forEach(q => {
+    if (!existingQuoteIds.has(q.id)) quotes.push(q);
+  });
+  saveQuotesData();
+  renderQuotesList();
+  renderDashboard();
+}
+
+function setupCloudFirebaseEvents() {
+  const modalCloud = document.getElementById("modal-cloud-config");
+  const btnOpenCloud = document.getElementById("btn-open-cloud-config");
+  const btnCloseCloud = document.getElementById("btn-close-cloud-config");
+  const btnCancelCloud = document.getElementById("btn-cancel-cloud-config");
+  const btnSaveCloud = document.getElementById("btn-save-cloud-config");
+  const btnDisconnectCloud = document.getElementById("btn-disconnect-cloud");
+  const inputConfig = document.getElementById("input-firebase-config");
+
+  const savedConfig = localStorage.getItem("helptec_firebase_config");
+  if (savedConfig && inputConfig) {
+    inputConfig.value = savedConfig;
+  }
+
+  updateCloudStatusUI(Boolean(savedConfig));
+
+  btnOpenCloud?.addEventListener("click", () => {
+    if (modalCloud) modalCloud.style.display = "flex";
+  });
+
+  const closeCloudModal = () => {
+    if (modalCloud) modalCloud.style.display = "none";
+  };
+  btnCloseCloud?.addEventListener("click", closeCloudModal);
+  btnCancelCloud?.addEventListener("click", closeCloudModal);
+
+  btnSaveCloud?.addEventListener("click", () => {
+    const val = inputConfig?.value.trim();
+    if (!val) {
+      alert("Por favor, cole a configuração do Firebase.");
+      return;
+    }
+    try {
+      const parsed = JSON.parse(val);
+      localStorage.setItem("helptec_firebase_config", JSON.stringify(parsed));
+      closeCloudModal();
+      showToast("Configuração da nuvem salva! Iniciando sincronização...");
+      initFirebaseSync();
+    } catch {
+      alert("O formato colado não é um JSON válido. Exemplo esperado: {\"apiKey\": \"...\", \"projectId\": \"...\"}");
+    }
+  });
+
+  btnDisconnectCloud?.addEventListener("click", () => {
+    if (confirm("Deseja desconectar a sincronização em nuvem e operar apenas em modo local?")) {
+      localStorage.removeItem("helptec_firebase_config");
+      if (inputConfig) inputConfig.value = "";
+      updateCloudStatusUI(false);
+      closeCloudModal();
+      showToast("Nuvem desconectada. Operando no modo local.");
+    }
+  });
+
+  if (savedConfig) {
+    initFirebaseSync();
+  }
+}
+
+function updateCloudStatusUI(isCloud) {
+  const chip = document.getElementById("cloud-sync-chip");
+  const chipText = document.getElementById("cloud-sync-chip-text");
+  if (!chip) return;
+
+  if (isCloud) {
+    chip.className = "cloud-status-chip status-cloud";
+    if (chipText) chipText.textContent = "Nuvem Ativa";
+  } else {
+    chip.className = "cloud-status-chip status-local";
+    if (chipText) chipText.textContent = "Modo Local";
+  }
+}
+
+async function initFirebaseSync() {
+  const configStr = localStorage.getItem("helptec_firebase_config");
+  if (!configStr) return;
+
+  try {
+    const config = JSON.parse(configStr);
+    const { initializeApp } = await import("https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js");
+    const { getFirestore, doc, onSnapshot, setDoc } = await import("https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js");
+
+    const app = initializeApp(config, "helptec_sync_app_" + Date.now());
+    const db = getFirestore(app);
+    firebaseDbInstance = { db, doc, setDoc };
+
+    updateCloudStatusUI(true);
+
+    const docRef = doc(db, "empresas", "helptec_lagos");
+    onSnapshot(docRef, (snapshot) => {
+      if (snapshot.exists()) {
+        const cloudData = snapshot.data();
+        if (cloudData && !isSyncingFromCloud) {
+          isSyncingFromCloud = true;
+          if (cloudData.workOrders && Array.isArray(cloudData.workOrders)) {
+            workOrders = cloudData.workOrders;
+            saveData(false);
+            renderWorkOrdersList();
+          }
+          if (cloudData.quotes && Array.isArray(cloudData.quotes)) {
+            quotes = cloudData.quotes;
+            saveQuotesData(false);
+            renderQuotesList();
+          }
+          renderDashboard();
+          isSyncingFromCloud = false;
+        }
+      } else {
+        pushToCloud();
+      }
+    });
+
+    showToast("🟢 Conectado ao Firebase! Celular e PC estão sincronizados em tempo real.");
+  } catch (err) {
+    console.warn("Erro ao iniciar Firebase:", err);
+    updateCloudStatusUI(false);
+  }
+}
+
+async function pushToCloud() {
+  if (!firebaseDbInstance || isSyncingFromCloud) return;
+  try {
+    const { db, doc, setDoc } = firebaseDbInstance;
+    const docRef = doc(db, "empresas", "helptec_lagos");
+    await setDoc(docRef, {
+      updatedAt: new Date().toISOString(),
+      workOrders,
+      quotes
+    }, { merge: true });
+  } catch (err) {
+    console.warn("Erro ao sincronizar com nuvem:", err);
+  }
 }
 
 // =============================================================================
@@ -3467,6 +3764,28 @@ function formatWhatsAppPhone(phone) {
 function formatCurrency(val) {
   const num = Number(val) || 0;
   return num.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+}
+
+function calculateInstallments(total, installmentsCount, ratePercent = 2.99) {
+  const n = parseInt(installmentsCount, 10) || 1;
+  const rate = parseFloat(ratePercent) || 0;
+  if (n <= 1 || total <= 0) {
+    return {
+      installments: 1,
+      ratePercent: 0,
+      totalWithInterest: total,
+      perInstallment: total
+    };
+  }
+  const totalWithInterest = total * (1 + (rate * n) / 100);
+  const perInstallment = totalWithInterest / n;
+
+  return {
+    installments: n,
+    ratePercent: rate,
+    totalWithInterest: Math.round(totalWithInterest * 100) / 100,
+    perInstallment: Math.round(perInstallment * 100) / 100
+  };
 }
 
 function formatDateBR(isoDate) {
@@ -3686,6 +4005,11 @@ function setupQuotesModule() {
 
   // 8. Eventos de recálculo (desconto, etc)
   document.getElementById("quote-discount")?.addEventListener("input", recalculateQuoteFinancials);
+
+  // Eventos de Parcelamento no Orçamento
+  document.getElementById("quote-payment-terms")?.addEventListener("change", recalculateQuoteFinancials);
+  document.getElementById("quote-parcelas-count")?.addEventListener("change", recalculateQuoteFinancials);
+  document.getElementById("quote-taxa-juros")?.addEventListener("input", recalculateQuoteFinancials);
 
   // Máscara de WhatsApp do cliente no orçamento
   const quotePhoneInput = document.getElementById("quote-client-phone");
@@ -3943,6 +4267,13 @@ function openQuoteEditor(quoteToEdit = null) {
     document.getElementById("quote-notes").value = quoteToEdit.obsComercial || "";
     document.getElementById("quote-validity-days").value = quoteToEdit.validadeDias || 10;
 
+    if (quoteToEdit.financeiro?.parcelamento) {
+      const pCount = document.getElementById("quote-parcelas-count");
+      const pTaxa = document.getElementById("quote-taxa-juros");
+      if (pCount) pCount.value = quoteToEdit.financeiro.parcelamento.installments || 12;
+      if (pTaxa) pTaxa.value = quoteToEdit.financeiro.parcelamento.ratePercent || 2.99;
+    }
+
     quoteServices = (quoteToEdit.servicos || []).map(s => ({ ...s }));
     quoteMaterials = (quoteToEdit.materiais || []).map(m => ({ ...m }));
   } else {
@@ -4100,6 +4431,28 @@ function recalculateQuoteFinancials() {
   }
 
   if (grandEl) grandEl.textContent = formatCurrency(grandTotal);
+
+  updateQuoteInstallmentPreview(grandTotal);
+}
+
+function updateQuoteInstallmentPreview(grandTotal) {
+  const paySelect = document.getElementById("quote-payment-terms");
+  const box = document.getElementById("box-quote-parcelamento");
+  if (!paySelect || !box) return;
+
+  const isInstallment = paySelect.value.includes("com juros") || paySelect.value.includes("Parcelado") || paySelect.value.includes("parcelado");
+  box.style.display = isInstallment ? "block" : "none";
+
+  if (!isInstallment) return;
+
+  const parcelas = document.getElementById("quote-parcelas-count")?.value || 12;
+  const taxa = document.getElementById("quote-taxa-juros")?.value || 2.99;
+  const sim = calculateInstallments(grandTotal, parcelas, taxa);
+
+  const resumoEl = document.getElementById("display-quote-parcelamento-resumo");
+  if (resumoEl) {
+    resumoEl.innerHTML = `<span>💡 Proposta ao cliente: <strong>${sim.installments}x de ${formatCurrency(sim.perInstallment)}</strong> (Total c/ juros: ${formatCurrency(sim.totalWithInterest)})</span>`;
+  }
 }
 
 function saveQuote(shouldSendWhatsApp = false) {
@@ -4140,6 +4493,14 @@ function saveQuote(shouldSendWhatsApp = false) {
   validUntil.setDate(validUntil.getDate() + validityDays);
   const validUntilISO = validUntil.toISOString().split("T")[0];
 
+  const quotePayTerms = document.getElementById("quote-payment-terms")?.value || "Pix / Cartão";
+  let quoteParcelamento = null;
+  if (quotePayTerms.includes("com juros") || quotePayTerms.includes("Parcelado") || quotePayTerms.includes("parcelado")) {
+    const pCount = document.getElementById("quote-parcelas-count")?.value || 12;
+    const pTaxa = document.getElementById("quote-taxa-juros")?.value || 2.99;
+    quoteParcelamento = calculateInstallments(grandTotal, pCount, pTaxa);
+  }
+
   const quoteObj = {
     id: quoteId,
     numero: quoteNumber,
@@ -4169,7 +4530,8 @@ function saveQuote(shouldSendWhatsApp = false) {
       totalMateriais: totalMat,
       desconto: discount,
       valorTotal: grandTotal,
-      formaPagamento: document.getElementById("quote-payment-terms")?.value || "Pix / Cartão"
+      formaPagamento: quotePayTerms,
+      parcelamento: quoteParcelamento
     }
   };
 
@@ -4196,6 +4558,9 @@ function saveQuote(shouldSendWhatsApp = false) {
 
 function sendQuoteViaWhatsApp(quote) {
   const targetPhone = formatWhatsAppPhone(quote.cliente?.telefone);
+  const parcelamentoTexto = quote.financeiro?.parcelamento
+    ? `\n   💳 *Opção Parcelada:* ${quote.financeiro.parcelamento.installments}x de ${formatCurrency(quote.financeiro.parcelamento.perInstallment)} (Total c/ juros: ${formatCurrency(quote.financeiro.parcelamento.totalWithInterest)})`
+    : "";
 
   const servicosTexto = (quote.servicos || []).map(s => `  ⚡ *${s.nome}* (Qtd: ${s.qtd})\n     ${formatCurrency(s.subtotal)}${s.descricao ? ` - _${s.descricao}_` : ""}`).join("\n");
 
@@ -4220,7 +4585,7 @@ ${servicosTexto || "  • Conforme avaliação técnica"}${materiaisTexto}
 • Subtotal Serviços: ${formatCurrency(quote.financeiro?.totalServicos || 0)}${quote.financeiro?.totalMateriais > 0 ? `\n• Subtotal Peças: ${formatCurrency(quote.financeiro.totalMateriais)}` : ""}${quote.financeiro?.desconto > 0 ? `\n• Desconto Especial: - ${formatCurrency(quote.financeiro.desconto)}` : ""}
 ⭐ *VALOR TOTAL: ${formatCurrency(quote.financeiro?.valorTotal || 0)}*
 
-💳 *Condições de Pagamento:* ${quote.financeiro?.formaPagamento || "Pix à vista ou Cartão até 12x"}
+💳 *Condições de Pagamento:* ${quote.financeiro?.formaPagamento || "Pix à vista ou Cartão até 12x"}${parcelamentoTexto}
 ⏱️ *Prazo de Execução:* ${quote.prazoExecucao || "1 a 2 dias úteis"}
 🛡️ *Garantia:* ${quote.garantia || "90 dias sobre a mão de obra (Art. 26 CDC)."}
 ${quote.obsComercial ? `\n📝 *Obs:* ${quote.obsComercial}\n` : ""}
@@ -4318,7 +4683,8 @@ function openQuoteReportModal(quote) {
   }
 
   document.getElementById("doc-quote-grand-total").textContent = formatCurrency(quote.financeiro?.valorTotal || 0);
-  document.getElementById("doc-quote-payment-info").textContent = `Condições: ${quote.financeiro?.formaPagamento || "Pix / Cartão"}`;
+  const docQuoteParcela = quote.financeiro?.parcelamento ? ` (${quote.financeiro.parcelamento.installments}x de ${formatCurrency(quote.financeiro.parcelamento.perInstallment)})` : "";
+  document.getElementById("doc-quote-payment-info").textContent = `Condições: ${quote.financeiro?.formaPagamento || "Pix / Cartão"}${docQuoteParcela}`;
 
   modal.style.display = "flex";
 }
@@ -4369,7 +4735,8 @@ function convertQuoteToWorkOrder(quoteId) {
       desconto: quote.financeiro?.desconto || 0,
       valorTotal: quote.financeiro?.valorTotal || 0,
       formaPagamento: quote.financeiro?.formaPagamento || "Pix (Chave WhatsApp Helptec)",
-      statusPagamento: "Pendente"
+      statusPagamento: "Pendente",
+      parcelamento: quote.financeiro?.parcelamento || null
     },
     assinatura: {
       dataUrl: "",
