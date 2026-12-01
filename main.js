@@ -690,18 +690,18 @@ function loadData() {
     const saved = localStorage.getItem(STORAGE_KEY);
     if (saved) {
       workOrders = JSON.parse(saved);
-      // Garante que se houver registros antigos, mescle os novos exemplos se estiver vazio
-      if (workOrders.length <= 3) {
+      // Garante que se houver registros antigos e nuvem ainda não inicializada, mescle exemplos se estiver quase vazio
+      if (workOrders.length <= 3 && !localStorage.getItem("helptec_cloud_initialized")) {
         SAMPLE_RECORDS.forEach(sample => {
           if (!workOrders.some(w => w.id === sample.id)) {
             workOrders.push(sample);
           }
         });
-        saveData();
+        saveData(false);
       }
     } else {
       workOrders = [...SAMPLE_RECORDS];
-      saveData();
+      saveData(false);
     }
   } catch (e) {
     console.error("Erro ao carregar dados:", e);
@@ -714,7 +714,7 @@ function loadData() {
       quotes = JSON.parse(savedQuotes);
     } else {
       quotes = [...SAMPLE_QUOTES];
-      saveQuotesData();
+      saveQuotesData(false);
     }
   } catch (e) {
     console.error("Erro ao carregar orçamentos:", e);
@@ -727,7 +727,7 @@ function loadData() {
       adminConfig = JSON.parse(savedAdmin);
     } else {
       adminConfig = { ...DEFAULT_ADMIN_CONFIG };
-      saveAdminConfig();
+      saveAdminConfig(false);
     }
   } catch (e) {
     console.error("Erro ao carregar admin config:", e);
@@ -738,9 +738,12 @@ function loadData() {
   populateClientsDatalist();
 }
 
-function saveAdminConfig() {
+function saveAdminConfig(shouldPushToCloud = true) {
   try {
     localStorage.setItem(STORAGE_KEY_ADMIN_CONFIG, JSON.stringify(adminConfig));
+    if (shouldPushToCloud && typeof pushMetaToCloud === "function") {
+      pushMetaToCloud();
+    }
   } catch (e) {
     console.error("Erro ao salvar admin config:", e);
   }
@@ -757,25 +760,28 @@ function loadUsers() {
       }
     } else {
       systemUsers = [...DEFAULT_USERS];
-      saveUsers();
+      saveUsers(false);
     }
   } catch (e) {
     console.error("Erro ao carregar usuários:", e);
     systemUsers = [...DEFAULT_USERS];
   }
 
-  syncTechsWithAdminConfig();
+  syncTechsWithAdminConfig(false);
 }
 
-function saveUsers() {
+function saveUsers(shouldPushToCloud = true) {
   try {
     localStorage.setItem(STORAGE_KEY_USERS, JSON.stringify(systemUsers));
+    if (shouldPushToCloud && typeof pushMetaToCloud === "function") {
+      pushMetaToCloud();
+    }
   } catch (e) {
     console.error("Erro ao salvar usuários:", e);
   }
 }
 
-function syncTechsWithAdminConfig() {
+function syncTechsWithAdminConfig(shouldPushToCloud = true) {
   const activeTechUsers = systemUsers.filter(u => u.role === "tecnico" && u.ativo !== false);
   
   if (activeTechUsers.length > 0) {
@@ -785,17 +791,21 @@ function syncTechsWithAdminConfig() {
       chavePix: u.chavePix || "",
       tel: u.tel || ""
     }));
-    saveAdminConfig();
+    saveAdminConfig(shouldPushToCloud);
   }
 }
 
-function saveData(shouldPushToCloud = true) {
+function saveData(shouldPushToCloud = true, changedOrder = null) {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(workOrders));
     updateCounters();
     populateClientsDatalist();
-    if (shouldPushToCloud && typeof pushToCloud === "function") {
-      pushToCloud();
+    if (shouldPushToCloud) {
+      if (changedOrder && typeof pushOrderToCloud === "function") {
+        pushOrderToCloud(changedOrder);
+      } else if (typeof pushAllOrdersToCloud === "function") {
+        pushAllOrdersToCloud();
+      }
     }
   } catch (e) {
     console.error("Erro ao salvar no localStorage:", e);
@@ -803,13 +813,17 @@ function saveData(shouldPushToCloud = true) {
   }
 }
 
-function saveQuotesData(shouldPushToCloud = true) {
+function saveQuotesData(shouldPushToCloud = true, changedQuote = null) {
   try {
     localStorage.setItem(STORAGE_KEY_QUOTES, JSON.stringify(quotes));
     updateCounters();
     populateClientsDatalist();
-    if (shouldPushToCloud && typeof pushToCloud === "function") {
-      pushToCloud();
+    if (shouldPushToCloud) {
+      if (changedQuote && typeof pushQuoteToCloud === "function") {
+        pushQuoteToCloud(changedQuote);
+      } else if (typeof pushAllQuotesToCloud === "function") {
+        pushAllQuotesToCloud();
+      }
     }
   } catch (e) {
     console.error("Erro ao salvar orçamentos no localStorage:", e);
@@ -834,8 +848,8 @@ function updateNetworkStatus() {
 
   if (isOnline) {
     indicator.className = "status-indicator online";
-    label.textContent = "Online";
-    statusEl.title = "Conectado à internet";
+    label.textContent = firebaseDbInstance ? "Nuvem Ativa" : "Online";
+    statusEl.title = firebaseDbInstance ? "Sincronizado em nuvem (Firebase)" : "Conectado à internet";
   } else {
     indicator.className = "status-indicator offline";
     label.textContent = "Modo Offline";
@@ -1403,7 +1417,10 @@ function createOSCardHTML(os) {
 
 function deleteWorkOrder(id) {
   workOrders = workOrders.filter(item => item.id !== id);
-  saveData();
+  saveData(false);
+  if (typeof deleteCloudDocument === "function") {
+    deleteCloudDocument(`helptec_lagos_os__${id}`);
+  }
   renderWorkOrdersList();
   renderDashboard();
   showToast("Ordem de Serviço excluída com sucesso.");
@@ -2038,7 +2055,7 @@ function handleSaveOrder(openReportImmediately = false) {
     showToast(`Ordem de Serviço ${osNumber} salva com sucesso!`);
   }
 
-  saveData();
+  saveData(true, newOrder);
 
   if (openReportImmediately) {
     openReportModal(newOrder);
@@ -3593,6 +3610,48 @@ function mergeAndSaveImportedData(newOrders, newQuotes) {
   renderDashboard();
 }
 
+const DEFAULT_FIREBASE_CONFIG = {
+  apiKey: "AIzaSyDp7fvGKrl6dGdb1pjP_yZ0pYzjXpHe-gk",
+  authDomain: "helptec-lagos.firebaseapp.com",
+  projectId: "helptec-lagos",
+  storageBucket: "helptec-lagos.firebasestorage.app",
+  messagingSenderId: "333097761017",
+  appId: "1:333097761017:web:7ac1ce3cdc2ad008ba8a28"
+};
+
+let cloudSyncUnsubscribe = null;
+
+function parseFirebaseConfigInput(raw) {
+  let clean = raw.trim();
+  // Permite colar direto o trecho "const firebaseConfig = { ... };" do Firebase Console
+  clean = clean.replace(/^(const|let|var)\s+\w+\s*=\s*/i, "").replace(/;\s*$/, "");
+  try {
+    return JSON.parse(clean);
+  } catch {
+    // Tenta converter chaves de objeto JS sem aspas para JSON válido
+    const jsonified = clean
+      .replace(/([{,]\s*)([a-zA-Z0-9_]+)\s*:/g, '$1"$2":')
+      .replace(/'/g, '"')
+      .replace(/,\s*([}\]])/g, "$1");
+    return JSON.parse(jsonified);
+  }
+}
+
+function getActiveFirebaseConfig() {
+  if (localStorage.getItem("helptec_firebase_disabled") === "true") {
+    return null;
+  }
+  const savedConfig = localStorage.getItem("helptec_firebase_config");
+  if (savedConfig) {
+    try {
+      return JSON.parse(savedConfig);
+    } catch {
+      return DEFAULT_FIREBASE_CONFIG;
+    }
+  }
+  return DEFAULT_FIREBASE_CONFIG;
+}
+
 function setupCloudFirebaseEvents() {
   const modalCloud = document.getElementById("modal-cloud-config");
   const btnOpenCloud = document.getElementById("btn-open-cloud-config");
@@ -3602,14 +3661,18 @@ function setupCloudFirebaseEvents() {
   const btnDisconnectCloud = document.getElementById("btn-disconnect-cloud");
   const inputConfig = document.getElementById("input-firebase-config");
 
-  const savedConfig = localStorage.getItem("helptec_firebase_config");
-  if (savedConfig && inputConfig) {
-    inputConfig.value = savedConfig;
+  const activeConfig = getActiveFirebaseConfig();
+  if (activeConfig && inputConfig) {
+    inputConfig.value = JSON.stringify(activeConfig, null, 2);
   }
 
-  updateCloudStatusUI(Boolean(savedConfig));
+  updateCloudStatusUI(Boolean(activeConfig));
 
   btnOpenCloud?.addEventListener("click", () => {
+    const current = getActiveFirebaseConfig();
+    if (current && inputConfig) {
+      inputConfig.value = JSON.stringify(current, null, 2);
+    }
     if (modalCloud) modalCloud.style.display = "flex";
   });
 
@@ -3626,19 +3689,29 @@ function setupCloudFirebaseEvents() {
       return;
     }
     try {
-      const parsed = JSON.parse(val);
+      const parsed = parseFirebaseConfigInput(val);
+      if (!parsed || !parsed.projectId || !parsed.apiKey) {
+        throw new Error("Campos obrigatórios ausentes");
+      }
+      localStorage.removeItem("helptec_firebase_disabled");
       localStorage.setItem("helptec_firebase_config", JSON.stringify(parsed));
       closeCloudModal();
       showToast("Configuração da nuvem salva! Iniciando sincronização...");
       initFirebaseSync();
     } catch {
-      alert("O formato colado não é um JSON válido. Exemplo esperado: {\"apiKey\": \"...\", \"projectId\": \"...\"}");
+      alert("Formato inválido. Cole o bloco firebaseConfig completo do Firebase Console.");
     }
   });
 
   btnDisconnectCloud?.addEventListener("click", () => {
     if (confirm("Deseja desconectar a sincronização em nuvem e operar apenas em modo local?")) {
+      localStorage.setItem("helptec_firebase_disabled", "true");
       localStorage.removeItem("helptec_firebase_config");
+      if (cloudSyncUnsubscribe) {
+        cloudSyncUnsubscribe();
+        cloudSyncUnsubscribe = null;
+      }
+      firebaseDbInstance = null;
       if (inputConfig) inputConfig.value = "";
       updateCloudStatusUI(false);
       closeCloudModal();
@@ -3646,84 +3719,276 @@ function setupCloudFirebaseEvents() {
     }
   });
 
-  if (savedConfig) {
+  if (activeConfig) {
     initFirebaseSync();
   }
 }
 
-function updateCloudStatusUI(isCloud) {
+function updateCloudStatusUI(isCloud, customLabel = null) {
   const chip = document.getElementById("cloud-sync-chip");
   const chipText = document.getElementById("cloud-sync-chip-text");
-  if (!chip) return;
+  const headerStatus = document.getElementById("connection-status");
+  const headerLabel = headerStatus?.querySelector(".status-label");
 
-  if (isCloud) {
-    chip.className = "cloud-status-chip status-cloud";
-    if (chipText) chipText.textContent = "Nuvem Ativa";
-  } else {
-    chip.className = "cloud-status-chip status-local";
-    if (chipText) chipText.textContent = "Modo Local";
+  if (chip) {
+    if (isCloud) {
+      chip.className = "cloud-status-chip status-cloud";
+      if (chipText) chipText.textContent = customLabel || "Nuvem Ativa";
+    } else {
+      chip.className = "cloud-status-chip status-local";
+      if (chipText) chipText.textContent = customLabel || "Modo Local";
+    }
+  }
+
+  if (headerLabel && navigator.onLine) {
+    headerLabel.textContent = isCloud ? "Nuvem Ativa" : "Online";
   }
 }
 
+function sortByDateAndNumberDesc(arr) {
+  return [...arr].sort((a, b) => {
+    const dateA = a.data || "";
+    const dateB = b.data || "";
+    if (dateB !== dateA) return dateB.localeCompare(dateA);
+    const numA = a.numero || a.id || "";
+    const numB = b.numero || b.id || "";
+    return String(numB).localeCompare(String(numA));
+  });
+}
+
 async function initFirebaseSync() {
-  const configStr = localStorage.getItem("helptec_firebase_config");
-  if (!configStr) return;
+  const config = getActiveFirebaseConfig();
+  if (!config) return;
 
   try {
-    const config = JSON.parse(configStr);
-    const { initializeApp } = await import("https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js");
-    const { getFirestore, doc, onSnapshot, setDoc } = await import("https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js");
+    if (cloudSyncUnsubscribe) {
+      cloudSyncUnsubscribe();
+      cloudSyncUnsubscribe = null;
+    }
 
-    const app = initializeApp(config, "helptec_sync_app_" + Date.now());
+    const { initializeApp, getApps } = await import("https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js");
+    const {
+      getFirestore,
+      collection,
+      doc,
+      onSnapshot,
+      setDoc,
+      deleteDoc
+    } = await import("https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js");
+
+    const appName = "helptec_sync_app";
+    const existingApp = getApps().find(a => a.name === appName);
+    const app = existingApp || initializeApp(config, appName);
     const db = getFirestore(app);
-    firebaseDbInstance = { db, doc, setDoc };
+    firebaseDbInstance = { db, collection, doc, setDoc, deleteDoc };
 
-    updateCloudStatusUI(true);
+    updateCloudStatusUI(true, "Conectando...");
 
-    const docRef = doc(db, "empresas", "helptec_lagos");
-    onSnapshot(docRef, (snapshot) => {
-      if (snapshot.exists()) {
-        const cloudData = snapshot.data();
-        if (cloudData && !isSyncingFromCloud) {
-          isSyncingFromCloud = true;
-          if (cloudData.workOrders && Array.isArray(cloudData.workOrders)) {
-            workOrders = cloudData.workOrders;
-            saveData(false);
-            renderWorkOrdersList();
+    const empresasCol = collection(db, "empresas");
+    cloudSyncUnsubscribe = onSnapshot(
+      empresasCol,
+      (querySnapshot) => {
+        if (isSyncingFromCloud) return;
+
+        const relevantDocs = querySnapshot.docs.filter(d => d.id.startsWith("helptec_lagos_"));
+
+        // Caso 1: Nuvem ainda vazia -> sobe os dados atuais locais pela primeira vez
+        if (relevantDocs.length === 0) {
+          localStorage.setItem("helptec_cloud_initialized", "true");
+          updateCloudStatusUI(true);
+          syncAllToCloud();
+          return;
+        }
+
+        isSyncingFromCloud = true;
+        try {
+          const cloudOrders = [];
+          const cloudQuotes = [];
+          let cloudMeta = null;
+
+          relevantDocs.forEach((docSnap) => {
+            const data = docSnap.data();
+            if (docSnap.id.startsWith("helptec_lagos_os__") && data?.item) {
+              cloudOrders.push(data.item);
+            } else if (docSnap.id.startsWith("helptec_lagos_quote__") && data?.item) {
+              cloudQuotes.push(data.item);
+            } else if (docSnap.id === "helptec_lagos_meta") {
+              cloudMeta = data;
+            }
+          });
+
+          const isFirstCloudSyncOnThisDevice = !localStorage.getItem("helptec_cloud_initialized");
+
+          // Se é a primeira sincronização deste aparelho e já existiam itens locais criados pelo usuário, faz merge seguro
+          if (isFirstCloudSyncOnThisDevice) {
+            const sampleOrderIds = new Set(SAMPLE_RECORDS.map(s => s.id));
+            const cloudOrderIds = new Set(cloudOrders.map(o => o.id));
+            const localCustomOrders = workOrders.filter(o => !sampleOrderIds.has(o.id) && !cloudOrderIds.has(o.id));
+            if (localCustomOrders.length > 0) {
+              localCustomOrders.forEach(o => {
+                cloudOrders.push(o);
+                pushOrderToCloud(o);
+              });
+            }
+
+            const sampleQuoteIds = new Set(SAMPLE_QUOTES.map(s => s.id));
+            const cloudQuoteIds = new Set(cloudQuotes.map(q => q.id));
+            const localCustomQuotes = quotes.filter(q => !sampleQuoteIds.has(q.id) && !cloudQuoteIds.has(q.id));
+            if (localCustomQuotes.length > 0) {
+              localCustomQuotes.forEach(q => {
+                cloudQuotes.push(q);
+                pushQuoteToCloud(q);
+              });
+            }
+
+            if (!cloudMeta) {
+              pushMetaToCloud();
+            }
+
+            localStorage.setItem("helptec_cloud_initialized", "true");
           }
-          if (cloudData.quotes && Array.isArray(cloudData.quotes)) {
-            quotes = cloudData.quotes;
-            saveQuotesData(false);
-            renderQuotesList();
+
+          // Atualiza Ordens de Serviço
+          if (cloudOrders.length > 0 || !isFirstCloudSyncOnThisDevice) {
+            const sortedOrders = sortByDateAndNumberDesc(cloudOrders);
+            if (JSON.stringify(sortedOrders) !== JSON.stringify(workOrders)) {
+              workOrders = sortedOrders;
+              saveData(false);
+              renderWorkOrdersList();
+            }
           }
+
+          // Atualiza Orçamentos
+          if (cloudQuotes.length > 0 || !isFirstCloudSyncOnThisDevice) {
+            const sortedQuotes = sortByDateAndNumberDesc(cloudQuotes);
+            if (JSON.stringify(sortedQuotes) !== JSON.stringify(quotes)) {
+              quotes = sortedQuotes;
+              saveQuotesData(false);
+              renderQuotesList();
+            }
+          }
+
+          // Atualiza Usuários (técnicos) e Configurações Admin
+          if (cloudMeta) {
+            let metaChanged = false;
+            if (Array.isArray(cloudMeta.systemUsers) && JSON.stringify(cloudMeta.systemUsers) !== JSON.stringify(systemUsers)) {
+              systemUsers = cloudMeta.systemUsers;
+              saveUsers(false);
+              populateTechnicianDropdowns();
+              renderAdminTechUsersGrid();
+              metaChanged = true;
+            }
+            if (cloudMeta.adminConfig && JSON.stringify(cloudMeta.adminConfig) !== JSON.stringify(adminConfig)) {
+              adminConfig = cloudMeta.adminConfig;
+              saveAdminConfig(false);
+              metaChanged = true;
+            }
+            if (metaChanged) {
+              syncTechsWithAdminConfig(false);
+            }
+          }
+
           renderDashboard();
+          updateCounters();
+          updateCloudStatusUI(true);
+        } finally {
           isSyncingFromCloud = false;
         }
-      } else {
-        pushToCloud();
+      },
+      (err) => {
+        console.warn("Erro no listener do Firestore:", err);
+        if (err?.code === "permission-denied") {
+          updateCloudStatusUI(false, "Sem Permissão");
+          showToast("⚠️ Libere a regra 'empresas/{docId}' no Firestore para sincronizar.");
+        } else {
+          updateCloudStatusUI(false, "Offline/Erro");
+        }
       }
-    });
-
-    showToast("🟢 Conectado ao Firebase! Celular e PC estão sincronizados em tempo real.");
+    );
   } catch (err) {
     console.warn("Erro ao iniciar Firebase:", err);
     updateCloudStatusUI(false);
   }
 }
 
-async function pushToCloud() {
+async function pushOrderToCloud(os) {
+  if (!firebaseDbInstance || isSyncingFromCloud || !os?.id) return;
+  try {
+    const { db, doc, setDoc } = firebaseDbInstance;
+    const docRef = doc(db, "empresas", `helptec_lagos_os__${os.id}`);
+    await setDoc(docRef, {
+      type: "os",
+      updatedAt: new Date().toISOString(),
+      item: os
+    });
+  } catch (err) {
+    console.warn("Erro ao sincronizar O.S. com nuvem:", err);
+  }
+}
+
+async function pushQuoteToCloud(quote) {
+  if (!firebaseDbInstance || isSyncingFromCloud || !quote?.id) return;
+  try {
+    const { db, doc, setDoc } = firebaseDbInstance;
+    const docRef = doc(db, "empresas", `helptec_lagos_quote__${quote.id}`);
+    await setDoc(docRef, {
+      type: "quote",
+      updatedAt: new Date().toISOString(),
+      item: quote
+    });
+  } catch (err) {
+    console.warn("Erro ao sincronizar orçamento com nuvem:", err);
+  }
+}
+
+async function pushMetaToCloud() {
   if (!firebaseDbInstance || isSyncingFromCloud) return;
   try {
     const { db, doc, setDoc } = firebaseDbInstance;
-    const docRef = doc(db, "empresas", "helptec_lagos");
+    const docRef = doc(db, "empresas", "helptec_lagos_meta");
     await setDoc(docRef, {
+      type: "meta",
       updatedAt: new Date().toISOString(),
-      workOrders,
-      quotes
-    }, { merge: true });
+      systemUsers,
+      adminConfig
+    });
   } catch (err) {
-    console.warn("Erro ao sincronizar com nuvem:", err);
+    console.warn("Erro ao sincronizar equipe/metas com nuvem:", err);
   }
+}
+
+async function pushAllOrdersToCloud() {
+  if (!firebaseDbInstance || isSyncingFromCloud) return;
+  for (const os of workOrders) {
+    await pushOrderToCloud(os);
+  }
+}
+
+async function pushAllQuotesToCloud() {
+  if (!firebaseDbInstance || isSyncingFromCloud) return;
+  for (const q of quotes) {
+    await pushQuoteToCloud(q);
+  }
+}
+
+async function syncAllToCloud() {
+  await pushMetaToCloud();
+  await pushAllOrdersToCloud();
+  await pushAllQuotesToCloud();
+}
+
+async function deleteCloudDocument(docId) {
+  if (!firebaseDbInstance || isSyncingFromCloud || !docId) return;
+  try {
+    const { db, doc, deleteDoc } = firebaseDbInstance;
+    await deleteDoc(doc(db, "empresas", docId));
+  } catch (err) {
+    console.warn("Erro ao remover documento da nuvem:", err);
+  }
+}
+
+function pushToCloud() {
+  syncAllToCloud();
 }
 
 // =============================================================================
@@ -4543,7 +4808,7 @@ function saveQuote(shouldSendWhatsApp = false) {
     quotes.unshift(quoteObj);
   }
 
-  saveQuotesData();
+  saveQuotesData(true, quoteObj);
   closeQuoteEditor();
   renderQuotesList();
   renderDashboard();
@@ -4695,7 +4960,7 @@ function convertQuoteToWorkOrder(quoteId) {
 
   // Marca orçamento como aprovado
   quote.status = "aprovado";
-  saveQuotesData();
+  saveQuotesData(true, quote);
   renderQuotesList();
 
   // Cria payload da nova O.S.
@@ -4750,7 +5015,10 @@ function convertQuoteToWorkOrder(quoteId) {
 
 function deleteQuote(id) {
   quotes = quotes.filter(q => q.id !== id);
-  saveQuotesData();
+  saveQuotesData(false);
+  if (typeof deleteCloudDocument === "function") {
+    deleteCloudDocument(`helptec_lagos_quote__${id}`);
+  }
   renderQuotesList();
   renderDashboard();
   showToast("Orçamento excluído.");
